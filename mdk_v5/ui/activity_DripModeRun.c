@@ -3,9 +3,16 @@
 
 /** DripModeRun */
 gt_obj_st * DripModeRun = NULL;
-static gt_obj_st * lab1 = NULL;
 static gt_obj_st * rect1 = NULL;
+static gt_obj_st * rect2 = NULL;
+static gt_obj_st * rect3 = NULL;
+static gt_obj_st * rect4 = NULL;
+static gt_obj_st * rect5 = NULL;
+static gt_obj_st * rect6 = NULL;
 static gt_obj_st * btn1 = NULL;
+static gt_obj_st * btn2 = NULL;
+static gt_obj_st * btn3 = NULL;
+static gt_obj_st * btn4 = NULL;
 static gt_obj_st * lab2 = NULL;
 static gt_obj_st * lab3 = NULL;
 static gt_obj_st * lab4 = NULL;
@@ -19,31 +26,27 @@ static gt_obj_st * lab11 = NULL;
 static gt_obj_st * img1 = NULL;
 static gt_obj_st * img2 = NULL;
 static gt_obj_st * img3 = NULL;
-static gt_obj_st * rect3 = NULL;
-static gt_obj_st * rect4 = NULL;
 static gt_obj_st * lab12 = NULL;
 static gt_obj_st * lab13 = NULL;
 static gt_obj_st * bar1 = NULL;
-static gt_obj_st * rect5 = NULL;
 static gt_obj_st * lab14 = NULL;
 static gt_obj_st * lab15 = NULL;
 static gt_obj_st * lab16 = NULL;
-static gt_obj_st * btn2 = NULL;
 static gt_obj_st * lab17 = NULL;
 static gt_obj_st * lab18 = NULL;
 static gt_obj_st * lab19 = NULL;
 static gt_obj_st * lab20 = NULL;
-static gt_obj_st * rect7 = NULL;
 static gt_obj_st * svg1 = NULL;
 static gt_obj_st * svg2 = NULL;
-static _gt_timer_st * timer_run_300msec;
-static _gt_timer_st * run_progress;
+static _gt_timer_st * timer_run_300msec = NULL;
+static _gt_timer_st * run_progress = NULL;
 
 extern int BlevelData[4];
 
+extern uint32_t MotorRunFlag; 
 DripMode_Run DripMode_run;
 
-static const char title[5][9][50]={
+static const char title[5][10][50]={
 	"滴定模式",
 	"快进",
 	"流速",
@@ -53,6 +56,7 @@ static const char title[5][9][50]={
 	"剩余时间",
 	"暂停",
 	"待入量",
+	"滴/mL",
 
 	"Drip Mode",
 	"Bolus",
@@ -63,6 +67,7 @@ static const char title[5][9][50]={
 	"Remain Time",
 	"Pause",
 	"VTBI",
+	"drip/mL",
 
 	"Patrón de titulación",
 	"Bolo",
@@ -73,6 +78,7 @@ static const char title[5][9][50]={
 	"Tiempo restante",
 	"Pausa",
 	"VTBI",
+	"Goteo/mL",
 	
 	"滴定模式",
 	"快進",
@@ -83,6 +89,7 @@ static const char title[5][9][50]={
 	"剩餘時間",
 	"暫停",
 	"待入量",
+	"滴/mL",
 	
 	"Selecionar modo",
 	"Bolus",
@@ -93,6 +100,7 @@ static const char title[5][9][50]={
 	"Tempo restante"
 	"Pausar",
 	"VTBI",
+	"Gotas/mL"
 
 };
 
@@ -106,7 +114,7 @@ static unsigned int UltrasonicTimeMS; //计算当前速度下超声检查时间
 static unsigned int AcBubTimeNumMs;   //在当前速度下累计气泡达到设置值需要的毫秒
 
 static _Bool SetcumulantFlag=FALSE;  //在电池耗尽状态下保存当前累计量标志
-
+static int num=10;
 //change drip
 static void ChangeDrip(gt_event_st * e) {
 	if(GetLockFlag()){return ;}else{SetAutoLockTime(ParamSetting.LockTime);}
@@ -114,9 +122,9 @@ static void ChangeDrip(gt_event_st * e) {
 
 	strcpy(keyboardi.title,title[SystemSetting.langue][2]);
 	keyboardi.data = DripMode_run.drip;
-	keyboardi.id=18;
-	limit.toplimit=133;
-	limit.lowerlimit = 1;
+	keyboardi.id = 18;
+	limit.Pretoplimit = 133;
+	limit.Prelowerlimit = 1;
 	gt_disp_stack_load_scr_anim(GT_SCR_ID_80, GT_SCR_ANIM_TYPE_NONE, 500, 0, false);
 	
 }
@@ -125,7 +133,8 @@ static void bolus(gt_event_st * e) {
 	
 	if(GetLockFlag()){return ;}else{SetAutoLockTime(ParamSetting.LockTime);}
 	if(GetNowAlarmLeve12()==H_ALARM){return ;}
-	if(*DripMode_run.drip >= limit.toplimit){return ;}
+
+	if(*DripMode_run.speed >= SystemMaintain.MaxSpeed){return ;}
 
 	//在快进时还要保存运行模式下的初始预置量
 
@@ -181,7 +190,7 @@ static void back(gt_event_st * e) {
 	//进度条停
 	DEL_TIMER_VAL(run_progress);
 	DEL_TIMER_VAL(timer_run_300msec);
-	sprintf(buffer,"%.2fml",GetNowcumulant());
+	snprintf(buffer,sizeof(buffer),"%.2fml",GetNowcumulant());
 	not_first_start_write_history_info(EA_start,Ev_GetVolume,buffer);
 	WriteDripModeMessageToFlash();
 	gt_disp_stack_go_back(1); 
@@ -204,7 +213,7 @@ static void Timer_OneSecond(gt_event_st * e){
 	if(*DripMode_run.quantity != 0 )
 	{
 		sg_surplustime = CalSurplusTime(*DripMode_run.quantity,*DripMode_run.speed);
-		sprintf(buffer,"%d:%d:%d",sg_surplustime.hour,sg_surplustime.min,sg_surplustime.sec);
+		snprintf(buffer,sizeof(buffer),"%d:%d:%d",sg_surplustime.hour,sg_surplustime.min,sg_surplustime.sec);
 		gt_label_set_text(lab16,buffer);
 
 		if(JudgedYesNoAlarm(ALARM_INFUSION_DRAIN) == false)
@@ -296,7 +305,7 @@ static void Timer_OneSecond(gt_event_st * e){
 	//压力数据变化
 	double Pressuredata,Pressuredata_max;
 	char temp2[50];
-	Pressuredata=PressureConversion(press_Data.Pressure_valuenow,P_mmHg,ParamSetting.PressUint);
+	Pressuredata=PressureConversion(press_Data.Pressure_valuenow,P_mmHg,ParamSetting.PressUint)*10;
 	Pressuredata_max=PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint);
 	gt_progress_bar_set_pos(bar1, (Pressuredata*100)/Pressuredata_max);
 
@@ -315,14 +324,12 @@ static void Timer_OneSecond(gt_event_st * e){
 		//绿色
 		gt_progress_bar_set_color_act(bar1, gt_color_hex(0x00ff00));
 	}
-	sprintf(temp2,"%.1f",(float)Pressuredata);
+	snprintf(temp2,sizeof(temp2),"%.1f",(float)Pressuredata);
 	gt_label_set_text(lab13,temp2);
-
 }
 
 
 static void run_progress_func(struct _gt_timer_s *timer){
-	static int num=11;
 	if(num -- < 0)
 	{
 		num = 10;
@@ -373,10 +380,10 @@ static void Timer_300mSecond(gt_event_st* e){
 		if(*DripMode_run.quantity != 0)
 		{
 			*DripMode_run.quantity = sg_quanbegin - sg_dripmoderun_NowCumulant;
-			sprintf(buffer,"%.2f",(float)*DripMode_run.quantity);
+			snprintf(buffer,sizeof(buffer),"%.2f",(float)*DripMode_run.quantity);
 			gt_label_set_text(lab11, buffer);
 
-			sprintf(buffer,"%.2f",(float)(sg_cumlant+sg_dripmoderun_NowCumulant)); 
+			snprintf(buffer,sizeof(buffer),"%.2f",(float)(sg_cumlant+sg_dripmoderun_NowCumulant)); 
 			gt_label_set_text(lab20,buffer);
 			if(gpio_input_data_bit_read(GPIOB, GPIO_PINS_10) == RESET)
 				back(NULL);
@@ -389,10 +396,10 @@ static void Timer_300mSecond(gt_event_st* e){
 				if(SystemMaintain.KVOState)
 				{
 					SetNowcumulant(sg_dripmoderun_NowCumulant);
-					sprintf(buffer,"%.2f",GetNowcumulant()); 
+					snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant()); 
 					gt_label_set_text(lab20,buffer);
 
-					sprintf(buffer,"%.2f",(float)*DripMode_run.quantity);
+					snprintf(buffer,sizeof(buffer),"%.2f",(float)*DripMode_run.quantity);
 					gt_label_set_text(lab11,buffer);
 					if(JudgedYesNoAlarm(ALARM_NEAR_DONE))
 					{ 
@@ -415,10 +422,10 @@ static void Timer_300mSecond(gt_event_st* e){
 					{
 						TMC2226_MotorStop();
 						
-						sprintf(buffer,"%.2f",(float)(GetNowcumulant()+sg_dripmoderun_NowCumulant)); 
+						snprintf(buffer,sizeof(buffer),"%.2f",(float)(GetNowcumulant()+sg_dripmoderun_NowCumulant)); 
 						gt_label_set_text(lab20,buffer);
 
-						sprintf(buffer,"%.2f",(float)*DripMode_run.quantity);
+						snprintf(buffer,sizeof(buffer),"%.2f",(float)*DripMode_run.quantity);
 						gt_label_set_text(lab11,buffer);
 						/*设置运行条停止*/
 						DEL_TIMER_VAL(run_progress);
@@ -426,7 +433,7 @@ static void Timer_300mSecond(gt_event_st* e){
 					if(JudgedYesNoAlarm(ALARM_NEAR_DONE))
 					{ 
 						ClearAlarm(ALARM_NEAR_DONE); 
-							SetNerDoneFlag(0);
+						SetNerDoneFlag(0);
 					}
 					/*输液完成报警*/
 					AddAlarm(ALARM_INFUSION_DRAIN);
@@ -435,7 +442,7 @@ static void Timer_300mSecond(gt_event_st* e){
 		}
 	}
 /********************************报警判断**************************************/
-#if sg_debug
+#if 1
 	/*测试临时关闭，正式使用需要打开！！！！！！！！！！！！！！！！！！！*/
 
 	//下阻塞
@@ -559,7 +566,7 @@ static void Timer_300mSecond(gt_event_st* e){
 	{
 		if(SetcumulantFlag == false)
 		{
-			SetNowcumulant(sg_speedandtimemoderun_NowCumulant);
+			SetNowcumulant(sg_dripmoderun_NowCumulant);
 			SetcumulantFlag=TRUE;
 		}
 		DEL_TIMER_VAL(run_progress);
@@ -571,24 +578,36 @@ static void Timer_300mSecond(gt_event_st* e){
 
 //lock
 static void svg1_0_cb(gt_event_st * e) {
-	if((InfusionNow.glevel!=H_ALARM))
+	if(GetLockFlag()) 
 	{
-		gt_obj_set_visible(svg1,GT_INVISIBLE);
-		gt_obj_set_visible(svg2,GT_VISIBLE);
-		//UpdateWindow (GetDlgItem(hWnd,15), TRUE);
-		Lock();   /*上锁*/
+		if(GetLockFlag()) 
+		{	  
+			gt_obj_set_visible(svg1,GT_VISIBLE);
+			gt_obj_set_visible(svg2,GT_INVISIBLE);
+			UnLock(ParamSetting.LockTime); /*解锁*/
+		}
+	}
+	else
+	{
+		if((InfusionNow.glevel!=H_ALARM))
+		{
+			gt_obj_set_visible(svg1,GT_INVISIBLE);
+			gt_obj_set_visible(svg2,GT_VISIBLE);
+			//UpdateWindow (GetDlgItem(hWnd,15), TRUE);
+			Lock();   /*上锁*/
+		}
 	}
 }
 
-//unlock
-static void svg2_0_cb(gt_event_st * e) {
-	gt_obj_set_visible(svg1,GT_VISIBLE);
-	gt_obj_set_visible(svg2,GT_INVISIBLE);
-	if(GetLockFlag()) 
-	{	  
-		UnLock(ParamSetting.LockTime); /*解锁*/
-	}
-}
+// //unlock
+// static void svg2_0_cb(gt_event_st * e) {
+// 	gt_obj_set_visible(svg1,GT_VISIBLE);
+// 	gt_obj_set_visible(svg2,GT_INVISIBLE);
+// 	if(GetLockFlag()) 
+// 	{	  
+// 		UnLock(ParamSetting.LockTime); /*解锁*/
+// 	}
+// }
 
 
 
@@ -601,21 +620,21 @@ static void EventUpdata(gt_event_st * e)
 		
 		UpdateDripModeTheDisplay(CHANGE_DRIP,DripMode_run.drip,DripMode_run.quantity,DripMode_run.time);
 		//更新滴数显示
-		sprintf(buffer,"%d",*DripMode_run.drip);
+		snprintf(buffer,sizeof(buffer),"%d",*DripMode_run.drip);
 		gt_label_set_text(lab4, buffer);
-		*DripMode_run.speed = (double)((*DripMode_run.drip)*DripMode.drips);
+		*DripMode_run.speed = (double)(*DripMode_run.drip* 60/DripMode.drips);
 	
 		if(DripMode.time.hour>99)
 		{
 			DripMode_run.time->hour=100;
 			DripMode_run.time->min=0;
 			DripMode_run.time->sec=0;		
-			sprintf(buffer,">%d:%d:%d", 99, 59, 59);
+			snprintf(buffer,sizeof(buffer),">%d:%d:%d", 99, 59, 59);
 		}
-		sprintf(buffer,"%d:%d:%d",DripMode_run.time->hour, DripMode_run.time->min,DripMode_run.time->sec);
+		snprintf(buffer,sizeof(buffer),"%d:%d:%d",DripMode_run.time->hour, DripMode_run.time->min,DripMode_run.time->sec);
 		gt_label_set_text(lab16, buffer);
 		//写历史记录
-		sprintf(buffer,"%d",*DripMode_run.drip);
+		snprintf(buffer,sizeof(buffer),"%d",*DripMode_run.drip);
 		not_first_start_write_history_info(EA_Amend,Ev_SetDripswitch,buffer);	
 
 		SetNowcumulant(sg_dripmoderun_NowCumulant);
@@ -635,35 +654,68 @@ gt_obj_st * gt_init_DripModeRun(void)
 	/*创建自动锁时间*/
 	SetAutoLockTime(ParamSetting.LockTime);
 	//写历史记录
-	sprintf(buffer,"%.2fml/h,%.2fml.  %s",(float)*DripMode_run.drip,(float)*DripMode_run.quantity,InfusionNow.drugname);
+	snprintf(buffer,sizeof(buffer),"%.2fml/h,%.2fml.  %s",(float)*DripMode_run.drip,(float)*DripMode_run.quantity,InfusionNow.drugname);
 	not_first_start_write_history_info(EA_start,Ev_StarInjection,buffer);
 
 	pressureAD = 0;
-
+	MotorRunFlag = 0;
 	DripModeRun =  gt_obj_create(NULL);
 	my_set_obj_title(DripModeRun,title[SystemSetting.langue][0]);
 	gt_screen_set_bgcolor(DripModeRun, gt_color_hex(0x000000));
-
 	gt_obj_add_event_cb(DripModeRun, EventUpdata,MY_EVENT_UPDATA, NULL);
 	gt_obj_add_event_cb(DripModeRun, MotorRun,MY_MOTOR_RUN, NULL);
 	gt_obj_add_event_cb(DripModeRun, Timer_OneSecond,MY_ONE_SECONDS_TIME, NULL);
+	rect1 = NULL;
+	rect2 = NULL;
+	rect3 = NULL;
+	rect4 = NULL;
+	rect5 = NULL;
+	rect6 = NULL;
+	btn1 = NULL;
+	btn2 = NULL;
+	btn3 = NULL;
+	btn4 = NULL;
+	lab2 = NULL;
+	lab3 = NULL;
+	lab4 = NULL;
+	lab5 = NULL;
+	lab6 = NULL;
+	lab7 = NULL;
+	lab8 = NULL;
+	lab9 = NULL;
+	lab10 = NULL;
+	lab11 = NULL;
+	img1 = NULL;
+	img2 = NULL;
+	img3 = NULL;
+	lab12 = NULL;
+	lab13 = NULL;
+	bar1 = NULL;
+	lab14 = NULL;
+	lab15 = NULL;
+	lab16 = NULL;
+	lab17 = NULL;
+	lab18 = NULL;
+	lab19 = NULL;
+	lab20 = NULL;
+	svg1 = NULL;
+	svg2 = NULL;
 	 
 
 	/** btn1 */
 	btn1 = gt_btn_create(DripModeRun);
-	gt_obj_set_pos(btn1, 0, 170);
-	gt_obj_set_size(btn1, 105, 40);
+	gt_obj_set_pos(btn1, 0, 230);
+	gt_obj_set_size(btn1, 122, 40);
 	gt_btn_set_font_color(btn1, gt_color_hex(0x000000));
 	gt_btn_set_font_size(btn1, 24);
-	gt_btn_set_font_family_cn(btn1, 20);
-	gt_btn_set_font_family_en(btn1, 33);
-	gt_btn_set_font_family_fl(btn1, 50);
+	gt_btn_set_font_family_cn(btn1, 11);
+	gt_btn_set_font_family_en(btn1, 41);
+	gt_btn_set_font_family_fl(btn1, 53);
 	gt_btn_set_font_align(btn1, GT_ALIGN_CENTER_MID);
 	gt_btn_set_text(btn1, title[SystemSetting.langue][1]);
-	gt_btn_set_color_background(btn1, gt_color_hex(0xc0c0c0));
 	gt_btn_set_color_pressed(btn1, gt_color_hex(0x808080));
-	gt_btn_set_color_border(btn1, gt_color_hex(0xffffff));
-	gt_btn_set_border_width(btn1, 1);
+	gt_btn_set_color_border(btn1, gt_color_hex(0x778899));
+	gt_btn_set_border_width(btn1, 4);
 	gt_btn_set_radius(btn1, 4);
 	gt_obj_add_event_cb(btn1, bolus, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
@@ -673,25 +725,25 @@ gt_obj_st * gt_init_DripModeRun(void)
 	gt_obj_set_pos(lab2, 0, 50);
 	gt_obj_set_size(lab2, 75, 35);
 	gt_label_set_font_color(lab2, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab2, 20);
-	gt_label_set_font_family_cn(lab2, 10);
-	gt_label_set_font_family_en(lab2, 33);
-	gt_label_set_font_family_fl(lab2, 50);
+	gt_label_set_font_size(lab2, 24);
+	gt_label_set_font_family_cn(lab2, 11);
+	gt_label_set_font_family_en(lab2, 41);
+	gt_label_set_font_family_fl(lab2, 53);
 	gt_label_set_font_align(lab2, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab2, title[SystemSetting.langue][2]);
 
 
 	/** lab3 */
 	lab3 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab3, 170, 50);
+	gt_obj_set_pos(lab3, 170, 139);
 	gt_obj_set_size(lab3, 70, 35);
 	gt_label_set_font_color(lab3, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab3, 24);
-	gt_label_set_font_family_en(lab3, 33);
-	gt_label_set_font_family_cn(lab3, 20);
-	gt_label_set_font_family_fl(lab3, 50);
+	gt_label_set_font_family_en(lab3, 41);
+	gt_label_set_font_family_cn(lab3, 11);
+	gt_label_set_font_family_fl(lab3, 53);
 	gt_label_set_font_align(lab3, GT_ALIGN_RIGHT_MID);
-	gt_label_set_text(lab3, "mL/h");
+	gt_label_set_text(lab3, title[SystemSetting.langue][9]);
 
 
 	/** lab4 */
@@ -699,61 +751,61 @@ gt_obj_st * gt_init_DripModeRun(void)
 	gt_obj_set_pos(lab4, 0, 85);
 	gt_obj_set_size(lab4, 240, 80);
 	gt_label_set_font_color(lab4, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab4, 24);
-	gt_label_set_font_family_en(lab4, 33);
-	gt_label_set_font_family_cn(lab4, 20);
-	gt_label_set_font_family_fl(lab4, 50);
+	gt_label_set_font_size(lab4, 32);
+	gt_label_set_font_family_en(lab4, 43);
+	gt_label_set_font_family_cn(lab4, 12);
+	gt_label_set_font_family_fl(lab4, 54);
 	gt_label_set_font_align(lab4, GT_ALIGN_CENTER_MID);
-	sprintf(buffer,"%d",*DripMode_run.drip);
+	snprintf(buffer,sizeof(buffer),"%d",*DripMode_run.drip);
 	gt_label_set_text(lab4, buffer);
 
 
 	/** lab5 */
 	lab5 = gt_label_create(DripModeRun);
 	gt_obj_set_pos(lab5, 252, 50);
-	gt_obj_set_size(lab5, 75, 35);
+	gt_obj_set_size(lab5, 100, 35);
 	gt_label_set_font_color(lab5, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab5, 20);
-	gt_label_set_font_family_cn(lab5, 10);
-	gt_label_set_font_family_en(lab5, 33);
-	gt_label_set_font_family_fl(lab5, 50);
+	gt_label_set_font_size(lab5, 24);
+	gt_label_set_font_family_cn(lab5, 11);
+	gt_label_set_font_family_en(lab5, 41);
+	gt_label_set_font_family_fl(lab5, 53);
 	gt_label_set_font_align(lab5, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab5, title[SystemSetting.langue][3]);
 
 
 	/** lab6 */
 	lab6 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab6, 252, 135);
-	gt_obj_set_size(lab6, 130, 25);
+	gt_obj_set_pos(lab6, 252, 127);
+	gt_obj_set_size(lab6, 100, 50);
 	gt_label_set_font_color(lab6, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab6, 20);
-	gt_label_set_font_family_cn(lab6, 10);
-	gt_label_set_font_family_en(lab6, 33);
-	gt_label_set_font_family_fl(lab6, 50);
+	gt_label_set_font_size(lab6, 24);
+	gt_label_set_font_family_cn(lab6, 11);
+	gt_label_set_font_family_en(lab6, 41);
+	gt_label_set_font_family_fl(lab6, 53);
 	gt_label_set_font_align(lab6, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab6, title[SystemSetting.langue][4]);
 
 
 	/** lab7 */
 	lab7 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab7, 252, 230);
-	gt_obj_set_size(lab7, 85, 25);
+	gt_obj_set_pos(lab7, 252, 225);
+	gt_obj_set_size(lab7, 100, 30);
 	gt_label_set_font_color(lab7, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab7, 20);
-	gt_label_set_font_family_cn(lab7, 10);
-	gt_label_set_font_family_en(lab7, 33);
-	gt_label_set_font_family_fl(lab7, 50);
+	gt_label_set_font_size(lab7, 24);
+	gt_label_set_font_family_cn(lab7, 11);
+	gt_label_set_font_family_en(lab7, 41);
+	gt_label_set_font_family_fl(lab7, 53);
 	gt_label_set_font_align(lab7, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab7, title[SystemSetting.langue][5]);
 
 
 	/** lab8 */
 	lab8 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab8, 418, 85);
+	gt_obj_set_pos(lab8, 420, 108);
 	gt_obj_set_size(lab8, 60, 25);
 	gt_label_set_font_color(lab8, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab8, 16);
-	gt_label_set_font_family_en(lab8, 30);
+	gt_label_set_font_family_en(lab8, 39);
 	gt_label_set_font_family_cn(lab8, 9);
 	gt_label_set_font_family_fl(lab8, 50);
 	gt_label_set_font_align(lab8, GT_ALIGN_RIGHT_MID);
@@ -762,95 +814,95 @@ gt_obj_st * gt_init_DripModeRun(void)
 
 	/** lab9 */
 	lab9 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab9, 380, 230);
-	gt_obj_set_size(lab9, 100, 25);
+	gt_obj_set_pos(lab9, 380, 225);
+	gt_obj_set_size(lab9, 100, 30);
 	gt_label_set_font_color(lab9, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab9, 16);
-	gt_label_set_font_family_en(lab9, 30);
-	gt_label_set_font_family_cn(lab9, 9);
-	gt_label_set_font_family_fl(lab9, 50);
+	gt_label_set_font_size(lab9, 24);
+	gt_label_set_font_family_en(lab9, 41);
+	gt_label_set_font_family_cn(lab9, 11);
+	gt_label_set_font_family_fl(lab9, 53);
 	gt_label_set_font_align(lab9, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab9, GetPressUintString(ParamSetting.PressUint));
 
 
 	/** lab10 */
 	lab10 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab10, 330, 50);
-	gt_obj_set_size(lab10, 150, 35);
+	gt_obj_set_pos(lab10, 370, 53);
+	gt_obj_set_size(lab10, 110, 35);
 	gt_label_set_font_color(lab10, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab10, 24);
-	gt_label_set_font_family_cn(lab10, 20);
-	gt_label_set_font_family_en(lab10, 33);
-	gt_label_set_font_family_fl(lab10, 50);
+	gt_label_set_font_family_cn(lab10, 11);
+	gt_label_set_font_family_en(lab10, 41);
+	gt_label_set_font_family_fl(lab10, 53);
 	gt_label_set_font_align(lab10, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab10, InfusionNow.tubename);
 
 
 	/** lab11 */
 	lab11 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab11, 410, 112);
-	gt_obj_set_size(lab11, 70, 25);
+	gt_obj_set_pos(lab11, 380, 85);
+	gt_obj_set_size(lab11, 100, 25);
 	gt_label_set_font_color(lab11, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab11, 16);
-	gt_label_set_font_family_en(lab11, 30);
-	gt_label_set_font_family_cn(lab11, 9);
-	gt_label_set_font_family_fl(lab11, 50);
+	gt_label_set_font_size(lab11, 24);
+	gt_label_set_font_family_en(lab11, 41);
+	gt_label_set_font_family_cn(lab11, 11);
+	gt_label_set_font_family_fl(lab11, 53);
 	gt_label_set_font_align(lab11, GT_ALIGN_RIGHT_MID);
-	sprintf(buffer,"%.2f",(float)*DripMode_run.quantity);
+	snprintf(buffer,sizeof(buffer),"%.2f",(float)*DripMode_run.quantity);
 	gt_label_set_text(lab11, buffer);
 
 
 	/** img1 */
 	img1 = gt_img_create(DripModeRun);
-	gt_obj_set_pos(img1, 252, 257);
+	gt_obj_set_pos(img1, 254, 252);
 	gt_obj_set_size(img1, 20, 30);
-	gt_img_set_src(img1, "f:img_20x30_46_keyboard_shift.png");
+	gt_img_set_src(img1, "f:img_46_keyboard_shift_20x30.png");
 
 
-	/** rect3 */
-	rect3 = gt_rect_create(DripModeRun);
-	gt_obj_set_pos(rect3, 0, 85);
-	gt_obj_set_size(rect3, 240, 80);
-	gt_obj_set_opa(rect3, GT_OPA_35);
-	gt_rect_set_radius(rect3, 0);
-	gt_rect_set_bg_color(rect3, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect3, gt_color_hex(0xffffff));
-	gt_rect_set_fill(rect3, 1);
-	gt_rect_set_border(rect3, 0);
-	gt_obj_add_event_cb(rect3, ChangeDrip, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	/** rect1 */
+	rect1 = gt_rect_create(DripModeRun);
+	gt_obj_set_pos(rect1, 0, 53);
+	gt_obj_set_size(rect1, 248, 122);
+	gt_obj_set_opa(rect1, GT_OPA_20);
+	gt_rect_set_radius(rect1, 0);
+	gt_rect_set_bg_color(rect1, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect1, gt_color_hex(0xffffff));
+	gt_rect_set_fill(rect1, 1);
+	gt_rect_set_border(rect1, 0);
+	gt_obj_add_event_cb(rect1, ChangeDrip, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
 	/** lab12 */
 	lab12 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab12, 275, 257);
-	gt_obj_set_size(lab12, 50, 30);
+	gt_obj_set_pos(lab12, 275, 259);
+	gt_obj_set_size(lab12, 70, 30);
 	gt_label_set_font_color(lab12, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab12, 16);
-	gt_label_set_font_family_en(lab12, 30);
-	gt_label_set_font_family_cn(lab12, 9);
-	gt_label_set_font_family_fl(lab12, 50);
+	gt_label_set_font_size(lab12, 24);
+	gt_label_set_font_family_en(lab12, 41);
+	gt_label_set_font_family_cn(lab12, 11);
+	gt_label_set_font_family_fl(lab12, 53);
 	gt_label_set_font_align(lab12, GT_ALIGN_LEFT_MID);
-	sprintf(buffer,"%.1f",(float)PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint));
+	snprintf(buffer,sizeof(buffer),"%.1f",(float)PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint));
 	gt_label_set_text(lab12, buffer);
 
 
 	/** lab13 */
 	lab13 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab13, 417, 257);
-	gt_obj_set_size(lab13, 60, 30);
+	gt_obj_set_pos(lab13, 400, 259);
+	gt_obj_set_size(lab13, 80, 30);
 	gt_label_set_font_color(lab13, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab13, 16);
-	gt_label_set_font_family_en(lab13, 30);
-	gt_label_set_font_family_cn(lab13, 9);
-	gt_label_set_font_family_fl(lab13, 50);
+	gt_label_set_font_size(lab13, 24);
+	gt_label_set_font_family_en(lab13, 41);
+	gt_label_set_font_family_cn(lab13, 11);
+	gt_label_set_font_family_fl(lab13, 53);
 	gt_label_set_font_align(lab13, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab13, "0");
 
 
 	/** bar1 */
 	bar1 = gt_progress_bar_create(DripModeRun);
-	gt_obj_set_pos(bar1, 252, 290);
-	gt_obj_set_size(bar1, 225, 23);
+	gt_obj_set_pos(bar1, 254, 290);
+	gt_obj_set_size(bar1, 220, 23);
 	gt_progress_bar_set_start_end(bar1, 0, 100);
 	gt_progress_bar_set_pos(bar1, 50);
 	gt_progress_bar_set_color_act(bar1, gt_color_hex(0x00ff00));
@@ -860,24 +912,24 @@ gt_obj_st * gt_init_DripModeRun(void)
 
 	/** lab14 */
 	lab14 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab14, 252, 185);
-	gt_obj_set_size(lab14, 130, 25);
+	gt_obj_set_pos(lab14, 252, 175);
+	gt_obj_set_size(lab14, 110, 50);
 	gt_label_set_font_color(lab14, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab14, 20); 
-	gt_label_set_font_family_cn(lab14, 10);
-	gt_label_set_font_family_en(lab14, 33);
-	gt_label_set_font_family_fl(lab14, 50);
+	gt_label_set_font_size(lab14, 24); 
+	gt_label_set_font_family_cn(lab14, 11);
+	gt_label_set_font_family_en(lab14, 41);
+	gt_label_set_font_family_fl(lab14, 53);
 	gt_label_set_font_align(lab14, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab14, title[SystemSetting.langue][6]);
 
  
 	/** lab15 */
 	lab15 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab15, 378, 185);
+	gt_obj_set_pos(lab15, 378, 202);
 	gt_obj_set_size(lab15, 100, 25);
 	gt_label_set_font_color(lab15, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab15, 16);
-	gt_label_set_font_family_en(lab15, 30);
+	gt_label_set_font_family_en(lab15, 39);
 	gt_label_set_font_family_cn(lab15, 9);
 	gt_label_set_font_family_fl(lab15, 50);
 	gt_label_set_font_align(lab15, GT_ALIGN_RIGHT_MID);
@@ -886,124 +938,214 @@ gt_obj_st * gt_init_DripModeRun(void)
 
 	/** lab16 */
 	lab16 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab16, 354, 212);
-	gt_obj_set_size(lab16, 124, 23);
+	gt_obj_set_pos(lab16, 354, 180);
+	gt_obj_set_size(lab16, 124, 24);
 	gt_label_set_font_color(lab16, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab16, 20);
-	gt_label_set_font_family_en(lab16, 30);
-	gt_label_set_font_family_cn(lab16, 10);
-	gt_label_set_font_family_fl(lab16, 50);
+	gt_label_set_font_size(lab16, 24);
+	gt_label_set_font_family_en(lab16, 41);
+	gt_label_set_font_family_cn(lab16, 11);
+	gt_label_set_font_family_fl(lab16, 53);
 	gt_label_set_font_align(lab16, GT_ALIGN_RIGHT_MID);
-	sprintf(buffer,"%d:%d:%d",DripMode_run.time->hour, DripMode_run.time->min,DripMode_run.time->sec);
+	snprintf(buffer,sizeof(buffer),"%d:%d:%d",DripMode_run.time->hour, DripMode_run.time->min,DripMode_run.time->sec);
 	gt_label_set_text(lab16, buffer);
 
 	/** btn2 */
 	btn2 = gt_btn_create(DripModeRun);
-	gt_obj_set_pos(btn2, 135, 170);
-	gt_obj_set_size(btn2, 105, 40);
+	gt_obj_set_pos(btn2, 126, 230);
+	gt_obj_set_size(btn2, 122, 40);
 	gt_btn_set_font_color(btn2, gt_color_hex(0x000000));
 	gt_btn_set_font_size(btn2, 24);
-	gt_btn_set_font_family_cn(btn2, 20);
+	gt_btn_set_font_family_cn(btn2, 11);
+	gt_btn_set_font_family_en(btn2, 41);
+	gt_btn_set_font_family_fl(btn2, 53);
 	gt_btn_set_font_align(btn2, GT_ALIGN_CENTER_MID);
 	gt_btn_set_text(btn2, title[SystemSetting.langue][7]);
 	gt_btn_set_color_background(btn2, gt_color_hex(0xc0c0c0));
 	gt_btn_set_color_pressed(btn2, gt_color_hex(0x808080));
-	gt_btn_set_color_border(btn2,gt_color_hex(0xffffff));
-	gt_btn_set_border_width(btn2,1);
+	gt_btn_set_color_border(btn2,gt_color_hex(0x778899));
+	gt_btn_set_border_width(btn2,4);
 	gt_btn_set_radius(btn2, 4);
 	gt_obj_add_event_cb(btn2, back, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
 	#if (VET_USE || !CH_USE) //兽用或者国外使用
-	/** 药物名 */
-	lab17 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab17, 141, 230);
-	gt_obj_set_size(lab17, 100, 44);
-	gt_label_set_font_color(lab17, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab17, 20);
-	gt_label_set_font_family_cn(lab17, 10);
-	gt_label_set_font_family_en(lab17, 33);
-	gt_label_set_font_family_fl(lab17, 50);
-	gt_label_set_font_align(lab17, GT_ALIGN_CENTER_MID);
-	if(InfusionNow.drugname == NULL)
-		gt_label_set_text(lab17, "未选药");
-	else
-		gt_label_set_text(lab17, InfusionNow.drugname);
 
-	/** rect7 */
-	rect7 = gt_rect_create(DripModeRun);
-	gt_obj_set_pos(rect7, 138, 224);
-	gt_obj_set_size(rect7, 100, 44);
-	gt_obj_set_opa(rect7, GT_OPA_39);
-	gt_rect_set_radius(rect7, 0);
-	gt_rect_set_bg_color(rect7, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect7, gt_color_hex(0xffffff));
-	gt_rect_set_fill(rect7, 1);
-	gt_rect_set_border(rect7, 0);
-	gt_obj_add_event_cb(rect7, drugChoice, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+
+	/** btn4 */
+	btn4 = gt_btn_create(DripModeRun);
+	gt_obj_set_pos(btn4, 50, 177);
+	gt_obj_set_size(btn4, 198, 50);
+	gt_btn_set_font_color(btn4, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn4, 24);
+	gt_btn_set_font_family_cn(btn4, 11);
+	gt_btn_set_font_family_en(btn4, 41);
+	gt_btn_set_font_family_fl(btn4, 53);
+	gt_btn_set_font_align(btn4, GT_ALIGN_CENTER_MID);
+	if(InfusionNow.drugname == NULL)
+		gt_btn_set_text(btn4, "未选药");
+	else
+		gt_btn_set_text(btn4, InfusionNow.drugname);
+	gt_btn_set_color_background(btn4, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn4, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn4,gt_color_hex(0xffffff));
+	gt_btn_set_border_width(btn4,2);
+	gt_btn_set_radius(btn4, 4);
+	gt_obj_add_event_cb(btn4, drugChoice, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+
+	
+	// /** 药物名 */
+	// lab17 = gt_label_create(DripModeRun);
+	// gt_obj_set_pos(lab17, 50, 177);
+	// gt_obj_set_size(lab17, 198, 50);
+	// gt_label_set_font_color(lab17, gt_color_hex(0xffffff));
+	// gt_label_set_font_size(lab17, 24);
+	// gt_label_set_font_family_cn(lab17, 11);
+	// gt_label_set_font_family_en(lab17, 40);
+	// gt_label_set_font_family_fl(lab17, 53);
+	// gt_label_set_font_align(lab17, GT_ALIGN_CENTER_MID);
+	// if(InfusionNow.drugname == NULL)
+	// 	gt_label_set_text(lab17, "未选药");
+	// else
+	// 	gt_label_set_text(lab17, InfusionNow.drugname);
+
+	// /** rect7 */
+	// rect7 = gt_rect_create(DripModeRun);
+	// gt_obj_set_pos(rect7, 50, 177);
+	// gt_obj_set_size(rect7, 198, 50);
+	// gt_obj_set_opa(rect7, GT_OPA_20);
+	// gt_rect_set_radius(rect7, 0);
+	// gt_rect_set_bg_color(rect7, gt_color_hex(0xffffff));
+	// gt_rect_set_color_border(rect7, gt_color_hex(0xffffff));
+	// gt_rect_set_fill(rect7, 1);
+	// gt_rect_set_border(rect7, 0);
+	// gt_obj_add_event_cb(rect7, drugChoice, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 	#endif
+
+	/** btn3 */
+	btn3 = gt_btn_create(DripModeRun);
+	gt_obj_set_pos(btn3, 0, 177);
+	gt_obj_set_size(btn3, 50, 50);
+	gt_btn_set_font_color(btn3, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn3, 32);
+	gt_btn_set_font_family_cn(btn3, 12);
+	gt_btn_set_font_family_en(btn3, 43);
+	gt_btn_set_font_family_fl(btn3, 54);
+	gt_btn_set_font_align(btn3, GT_ALIGN_RIGHT_MID);
+	gt_btn_set_text(btn3, "");
+	gt_btn_set_color_background(btn3, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn3, gt_color_hex(0x808080));
+	gt_btn_set_color_border(btn3,gt_color_hex(0xffffff));
+	gt_btn_set_border_width(btn3,2);
+	gt_btn_set_radius(btn3, 4);
+	gt_obj_add_event_cb(btn3, svg1_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 	/** svg1 */
 	svg1 = gt_img_create(DripModeRun);
-	gt_obj_set_pos(svg1, 7, 213);
+	gt_obj_set_pos(svg1, 0, 180);
 	gt_obj_set_size(svg1, 48, 48);
-	gt_img_set_src(svg1, "f:img_48x48_electronic_locks_open_51_28.png");
+	gt_img_set_src(svg1, "f:img_electronic_locks_open_51_28_48x48.png");
 	gt_obj_add_event_cb(svg1, svg1_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 	
 
 	/** svg2 */
 	svg2 = gt_img_create(DripModeRun);
-	gt_obj_set_pos(svg2, 7, 212);
+	gt_obj_set_pos(svg2, 0, 180);
 	gt_obj_set_size(svg2, 48, 48);
-	gt_img_set_src(svg2, "f:img_48x48_electronic_locks_close_51_29.png");
-	gt_obj_add_event_cb(svg2, svg2_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	gt_img_set_src(svg2, "f:img_electronic_locks_close_51_29_48x48.png");
+//	gt_obj_add_event_cb(svg2, svg2_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 	gt_obj_set_visible(svg2,GT_INVISIBLE);
 
 
+/** rect2 */
+	rect2 = gt_rect_create(DripModeRun);
+	gt_obj_set_pos(rect2, 250, 53);
+	gt_obj_set_size(rect2, 230, 31);
+	gt_obj_set_opa(rect2, GT_OPA_20);
+	gt_rect_set_radius(rect2, 0);
+	gt_rect_set_bg_color(rect2, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect2, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect2, 1);
+	my_rect_set_feedback(rect2,false);
+
+	/** rect3 */
+	rect3 = gt_rect_create(DripModeRun);
+	gt_obj_set_pos(rect3, 250, 86);
+	gt_obj_set_size(rect3, 230, 43);
+	gt_obj_set_opa(rect3, GT_OPA_20);
+	gt_rect_set_radius(rect3, 0);
+	gt_rect_set_bg_color(rect3, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect3, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect3, 1);
+	my_rect_set_feedback(rect3,false);
+
 	/** rect4 */
 	rect4 = gt_rect_create(DripModeRun);
-	gt_obj_set_pos(rect4, 250, 50);
-	gt_obj_set_size(rect4, 230, 270);
-	gt_obj_set_opa(rect4, GT_OPA_35);
+	gt_obj_set_pos(rect4, 250, 130);
+	gt_obj_set_size(rect4, 230, 45);
+	gt_obj_set_opa(rect4, GT_OPA_20);
 	gt_rect_set_radius(rect4, 0);
 	gt_rect_set_bg_color(rect4, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect4, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect4, gt_color_hex(0x778899));
 	gt_rect_set_fill(rect4, 1);
-	gt_rect_set_border(rect4, 0);
-
+	my_rect_set_feedback(rect4,false);
 
 	/** rect5 */
 	rect5 = gt_rect_create(DripModeRun);
-	gt_obj_set_pos(rect5, 245, 50);
-	gt_obj_set_size(rect5, 3, 270);
-	gt_obj_set_opa(rect5, GT_OPA_25);
+	gt_obj_set_pos(rect5, 250, 177);
+	gt_obj_set_size(rect5, 230, 44);
+	gt_obj_set_opa(rect5, GT_OPA_20);
 	gt_rect_set_radius(rect5, 0);
 	gt_rect_set_bg_color(rect5, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect5, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect5, gt_color_hex(0x778899));
 	gt_rect_set_fill(rect5, 1);
-	gt_rect_set_border(rect5, 0);
+	my_rect_set_feedback(rect5,false);
+
+	/** rect6 */
+	rect6 = gt_rect_create(DripModeRun);
+	gt_obj_set_pos(rect6, 250, 223);
+	gt_obj_set_size(rect6, 230, 97);
+	gt_obj_set_opa(rect6, GT_OPA_20);
+	gt_rect_set_radius(rect6, 0);
+	gt_rect_set_bg_color(rect6, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect6, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect6, 1);
+	my_rect_set_feedback(rect6,false);
+	
+	// /** rect8 */
+	// rect8 = gt_rect_create(DripModeRun);
+	// gt_obj_set_pos(rect8, 0, 177);
+	// gt_obj_set_size(rect8, 48, 50);
+	// gt_obj_set_opa(rect8, GT_OPA_20);
+	// gt_rect_set_radius(rect8, 0);
+	// gt_rect_set_bg_color(rect8, gt_color_hex(0xffffff));
+	// gt_rect_set_color_border(rect8, gt_color_hex(0x778899));
+	// gt_rect_set_fill(rect8, 1);
+	// // if(GetLockFlag() == true)
+	// // 	gt_obj_add_event_cb(rect8, svg2_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	// // else
+	// 	gt_obj_add_event_cb(rect8, svg1_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
 	/** lab18 */
 	lab18 = gt_label_create(DripModeRun);
 	gt_obj_set_pos(lab18, 252, 84);
-	gt_obj_set_size(lab18, 130, 25);
+	gt_obj_set_size(lab18, 100, 50);
 	gt_label_set_font_color(lab18, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab18, 20);
-	gt_label_set_font_family_cn(lab18, 10);
-	gt_label_set_font_family_en(lab18, 33);
-	gt_label_set_font_family_fl(lab18, 50);
+	gt_label_set_font_size(lab18, 24);
+	gt_label_set_font_family_cn(lab18, 11);
+	gt_label_set_font_family_en(lab18, 41);
+	gt_label_set_font_family_fl(lab18, 53);
 	gt_label_set_font_align(lab18, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab18, title[SystemSetting.langue][8]);
 
 
 	/** lab19 */
 	lab19 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab19, 419, 135);
-	gt_obj_set_size(lab19, 60, 24);
+	gt_obj_set_pos(lab19, 420, 156);
+	gt_obj_set_size(lab19, 60, 25);
 	gt_label_set_font_color(lab19, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab19, 16);
-	gt_label_set_font_family_en(lab19, 30);
+	gt_label_set_font_family_en(lab19, 39);
 	gt_label_set_font_family_cn(lab19, 9);
 	gt_label_set_font_family_fl(lab19, 50);
 	gt_label_set_font_align(lab19, GT_ALIGN_RIGHT_MID);
@@ -1012,15 +1154,15 @@ gt_obj_st * gt_init_DripModeRun(void)
 
 	/** lab20 */
 	lab20 = gt_label_create(DripModeRun);
-	gt_obj_set_pos(lab20, 410, 163);
+	gt_obj_set_pos(lab20, 410, 130);
 	gt_obj_set_size(lab20, 70, 25);
 	gt_label_set_font_color(lab20, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab20, 16);
-	gt_label_set_font_family_en(lab20, 30);
-	gt_label_set_font_family_cn(lab20, 9);
-	gt_label_set_font_family_fl(lab20, 50);
+	gt_label_set_font_size(lab20, 24);
+	gt_label_set_font_family_en(lab20, 41);
+	gt_label_set_font_family_cn(lab20, 11);
+	gt_label_set_font_family_fl(lab20, 53);
 	gt_label_set_font_align(lab20, GT_ALIGN_RIGHT_MID);
-	sprintf(buffer,"%.2f",GetNowcumulant());
+	snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant());
 	gt_label_set_text(lab20, buffer);
 
 
@@ -1028,13 +1170,13 @@ gt_obj_st * gt_init_DripModeRun(void)
 	img3 = gt_img_create(DripModeRun);
 	gt_obj_set_pos(img3, 10, 280);
 	gt_obj_set_size(img3, 214, 30);
-	gt_img_set_src(img3, "f:img_214x30_Runstrip.png");
+	gt_img_set_src(img3, "f:img_Runstrip_214x30.png");
 
 	/** img2 */
 	img2 = gt_img_create(DripModeRun);
-	gt_obj_set_pos(img2, 209, 280);
+	gt_obj_set_pos(img2, 8+20*num, 280);
 	gt_obj_set_size(img2, 19, 30);
-	gt_img_set_src(img2, "f:img_19x30_img_20x30_RunBright.png");
+	gt_img_set_src(img2, "f:img_Run_19x30.png");
 
 	//create timer
 	timer_run_300msec = _gt_timer_create(Timer_300mSecond,300,NULL);

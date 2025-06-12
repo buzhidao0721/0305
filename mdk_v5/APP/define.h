@@ -16,11 +16,12 @@
 
 
 #define History 0
-#define debug 0
+#define debug 1
 #define lowpower 0  //低功耗测试
+#define MOTORdebug 0
 
 #define VET_USE 0  //是否兽用
-#define CH_USE 1
+#define CH_USE 0
 #define VP30 1
 
 
@@ -78,26 +79,30 @@ extern Battery_Status battery_status;
 
 #define BrandCome1  1   //8888的精度校准
 #define BrandCome2  2   //8888的压力校准
-#define BrandCome3  3   //6686的精度校准
+#define BrandCome3  3   //6686的手动精度校准
 #define BrandCome4  4   //6686的压力校准
+#define BrandCome5  5   //设定品牌名
+#define BrandCome6  6   //6686的自动精度校准
 
 
-//#define SystemSetting_Flash_ADDRESS_START 				(0x08070000)
-//#define ParamSetting_Flash_ADDRESS_START				    (SystemSetting_Flash_ADDRESS_START + sizeof(System_Setting))
-//#define SystemMaintain_Flash_Address_Start				(ParamSetting_Flash_ADDRESS_START+sizeof(Param_Setting)) 
-//#define FirstComeFlagAddress                              (SystemMaintain_Flash_Address_Start+sizeof(System_Maintain))
 
-//#define SpeedMode_Flash_Address_Start                   	(FirstComeFlagAddress + sizeof(uint16_t))
-//#define TimeMode_Flash_Address_Start                    	(SpeedMode_Flash_Address_Start + sizeof(Speed_Mode))
-//#define WeightMode_Flash_Address_Start                  	(TimeMode_Flash_Address_Start + sizeof(Time_Mode))
-//#define SeqMode_Flash_Address_Start                    	(WeightMode_Flash_Address_Start + sizeof(Weight_Mode))
-//#define DripMode_Flash_Address_Start                   	(SeqMode_Flash_Address_Start + sizeof(Sequen_Mode))
+#define SystemSetting_Flash_ADDRESS_START 				    (0x08080000)
+#define ParamSetting_Flash_ADDRESS_START				    (SystemSetting_Flash_ADDRESS_START + sizeof(System_Setting))
+#define HistoryNumber_Flash_ADDRESS_START				    (ParamSetting_Flash_ADDRESS_START + sizeof(Param_Setting))
+#define SystemMaintain_Flash_Address_Start				    (HistoryNumber_Flash_ADDRESS_START+sizeof(History_Number)) 
+#define FirstComeFlagAddress                                (SystemMaintain_Flash_Address_Start+sizeof(System_Maintain))
 
-//#define InfusionTube_Flash_ADDRESS_Start                	(DripMode_Flash_Address_Start+sizeof(Drip_Mode))
-//#define DrugTube_Flash_ADDRESS_Start                    	(InfusionTube_Flash_ADDRESS_Start+InfusionTube_MaxNumber*sizeof(InfusionNode_t))
-	
-//#define next_flash_address_start                       	(DrugTube_Flash_ADDRESS_Start+DrugTube_MaxNumber*sizeof(DrugNode_t))
-//#define History_Flash_ADDRESS_Start                     	 0x700000            
+#define SpeedMode_Flash_Address_Start                   	(FirstComeFlagAddress + sizeof(uint16_t))
+#define TimeMode_Flash_Address_Start                    	(SpeedMode_Flash_Address_Start + sizeof(Speed_Mode))
+#define WeightMode_Flash_Address_Start                  	(TimeMode_Flash_Address_Start + sizeof(Time_Mode))
+#define SeqMode_Flash_Address_Start                    	    (WeightMode_Flash_Address_Start + sizeof(Weight_Mode))
+#define DripMode_Flash_Address_Start                   	    (SeqMode_Flash_Address_Start + sizeof(Sequen_Mode))
+
+#define InfusionTube_Flash_ADDRESS_Start                	(DripMode_Flash_Address_Start+sizeof(Drip_Mode))
+#define DrugTube_Flash_ADDRESS_Start                    	(InfusionTube_Flash_ADDRESS_Start+InfusionTube_MaxNumber*sizeof(InfusionNode_t))
+
+#define History_Flash_ADDRESS_Start                         0x00700000
+#define History_max_num                                     1700
 
 //#define SystemSetting_Flash_ADDRESS_START 			    0x08080000
 //#define ParamSetting_Flash_ADDRESS_START				    0x08080800
@@ -111,20 +116,37 @@ extern Battery_Status battery_status;
 //#define InfusionTube_Flash_ADDRESS_Start                  0x08090000
 //#define DrugTube_Flash_ADDRESS_Start                      0x080A0000
 
-#define SystemSetting_Flash_ADDRESS_START 			      0x08070000
-#define ParamSetting_Flash_ADDRESS_START				  0x08070800
-#define SystemMaintain_Flash_Address_Start                0x08071000    
-#define FirstComeFlagAddress                              0x08071800
-#define SpeedMode_Flash_Address_Start                     0x08072000
-#define TimeMode_Flash_Address_Start                      0x08072800
-#define WeightMode_Flash_Address_Start                    0x08073000
-#define SeqMode_Flash_Address_Start                       0x08073800
-#define DripMode_Flash_Address_Start                      0x08074000
-#define InfusionTube_Flash_ADDRESS_Start                  0x08074800
-#define DrugTube_Flash_ADDRESS_Start                      0x08077000
+// #define SystemSetting_Flash_ADDRESS_START 			     0x08070000
+// #define ParamSetting_Flash_ADDRESS_START				     0x08070800
+// #define SystemMaintain_Flash_Address_Start                0x08071000    
+// #define FirstComeFlagAddress                              0x08071800
+// #define SpeedMode_Flash_Address_Start                     0x08072000
+// #define TimeMode_Flash_Address_Start                      0x08072800
+// #define WeightMode_Flash_Address_Start                    0x08073000
+// #define SeqMode_Flash_Address_Start                       0x08073800
+// #define DripMode_Flash_Address_Start                      0x08074000
+// #define InfusionTube_Flash_ADDRESS_Start                  0x08074800
+// #define DrugTube_Flash_ADDRESS_Start                      0x08077000
 
-#define History_Flash_ADDRESS_Start                       0x00700000 
-#define History_max_num                                         1700
+
+// #define SystemSetting_Flash_ADDRESS_START 			      0x08076000
+// #define ParamSetting_Flash_ADDRESS_START				  0x08076800
+// #define SystemMaintain_Flash_Address_Start                0x08077000    
+// #define FirstComeFlagAddress                              0x08077800
+// #define SpeedMode_Flash_Address_Start                     0x08078000
+// #define TimeMode_Flash_Address_Start                      0x08078800
+// #define WeightMode_Flash_Address_Start                    0x08079000
+// #define SeqMode_Flash_Address_Start                       0x08079800
+// #define DripMode_Flash_Address_Start                      0x0807A000
+// #define InfusionTube_Flash_ADDRESS_Start                  0x0807A800
+// #define DrugTube_Flash_ADDRESS_Start                      0x0807D000
+
+// #define History_Flash_ADDRESS_Start                       0x00700000 
+// #define History_max_num                                         1700
+
+
+
+
 
 /* 使用此处的地址会造成不可访问卡死 */
 //#define History_Flash_ADDRESS_Start                       0x6E0000 
@@ -206,13 +228,14 @@ extern Battery_Status battery_status;
 #endif
 
 #define DC_PWR 							gpio_input_data_bit_read(GPIOC,GPIO_PINS_1)         //网电源检测
+#define AC_PWR                          gpio_input_data_bit_read(GPIOC,GPIO_PINS_2)         //电池检测
 #define BatteryStatus  			        gpio_input_data_bit_read(GPIOE,GPIO_PINS_3)         //充电检测
 
 
 #if wait
 typedef struct   //����ʱ��ع�����
 {
-    uint32_t  	StatusFlagCount;      
+    uint32_t  	StatusFlagCount;
     uint32_t    StatusFlag;
 }Battery_Status;
 extern Battery_Status battery_status;
@@ -223,8 +246,8 @@ extern Battery_Status battery_status;
 
 /*****************************logo**********************************************/
 #define fydb            0        //仅能有一个为1
-#define yiye            0
-#define zhongke         1
+#define yiye            1
+#define zhongke         0
 #define zhongxing_en    0
 #define ansha           0
 

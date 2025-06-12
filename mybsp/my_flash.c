@@ -204,36 +204,29 @@ void my_test_fatfs(const char* drive) {
     fr = f_mount(&fs, drive, 1);
     if (fr == FR_NO_FILESYSTEM) {
         // No filesystem, need to format the drive
-        printf("No filesystem found on %s, need to format the drive...\r\n", drive);
         fr = f_mkfs(drive, 0, 0, 4096);		
         if (fr != FR_OK) {
-            printf("Error formatting the drive %s: %d\r\n", drive, fr);
             return;
         }
-        printf("Drive %s formatted successfully.\r\n", drive);
     } else if (fr != FR_OK) {
-        printf("Failed to mount the filesystem on %s: %d\r\n", drive, fr);
         return;
     }
-        printf("Filesystem mounted successfully on %s.\r\n", drive);
 
     // Create or open a file
-    char filepath[30];
-    sprintf(filepath, "%stest.txt", drive);
+    char filepath[50];
+    snprintf(filepath,sizeof(filepath), "%stest.txt", drive);
+    // sprintf(filepath, "%stest.txt", drive);
     fr = f_open(&fil, filepath, FA_CREATE_ALWAYS | FA_WRITE | FA_READ);
     if (fr != FR_OK) {
-        printf("Failed to open '%s': %d\r\n", filepath, fr);
         return;
     }
 
     // Write data to the file
     fr = f_write(&fil, "Hello, world!", 13, &bw);
     if (fr != FR_OK) {
-        printf("Failed to write to '%s': %d\r\n", filepath, fr);
         f_close(&fil);
         return;
     }
-    printf("Written to '%s': %u bytes\r\n", filepath, bw);
 
     // Close the file to save the data
     f_close(&fil);
@@ -241,20 +234,16 @@ void my_test_fatfs(const char* drive) {
     // Open the file to read
     fr = f_open(&fil, filepath, FA_READ);
     if (fr != FR_OK) {
-        printf("Failed to open '%s' for reading: %d\r\n", filepath, fr);
         return;
     }
 
     // Read data from the file
     fr = f_read(&fil, my_buffer, sizeof(my_buffer), &br);
     if (fr != FR_OK) {
-        printf("Failed to read from '%s': %d\r\n", filepath, fr);
         f_close(&fil);
         return;
     }
     my_buffer[br] = 0; // Ensure string is null-terminated
-    printf("Read from '%s': %s\r\n", filepath, my_buffer);
-
     // Close the file
     f_close(&fil);
 

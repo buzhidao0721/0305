@@ -11,11 +11,13 @@
 #include "bsp_xpt2046.h"
 #include "bsp_lcd_xmc.h"
 #include "string.h"
+
+#include "bsp_usb.h"
 /* private define -------------------------------------------------------*/
 #define  XPT2046_CHANNEL_X    0x90            //通道Y+的选择控制字
 #define  XPT2046_CHANNEL_Y    0xd0            //通道X+的选择控制字
 //校准触摸屏时触摸坐标的AD值相差门限 
-#define XPT2046_THRESHOLD_CalDiff   2
+#define XPT2046_THRESHOLD_CalDiff   10
 
 //触屏信号有效电平
 #define  XPT2046_EXTI_ActiveLevel   0
@@ -43,12 +45,12 @@ typedef enum _xpt_spi_pin_e
 
 typedef struct {        
     
-    int16_t x;      //记录最新的触摸参数值
-    int16_t y;
+    uint16_t x;      //记录最新的触摸参数值
+    uint16_t y;
 
     /*用于记录连续触摸时(长按)的上一次触摸位置*/
-    int16_t pre_x;
-    int16_t pre_y;
+    uint16_t pre_x;
+    uint16_t pre_y;
 
 } strType_XPT2046_Coordinate;
 
@@ -190,7 +192,7 @@ static uint8_t _xpt_read_adc_smooth_xy(strType_XPT2046_Coordinate *pScreenCoordi
     uint8_t ucCount = 0;
 	
 	int16_t sAD_X, sAD_Y;
-	int16_t sBufferArray [ 2 ] [ 9 ] = { { 0 }, { 0 } };  //坐标X和Y进行9次采样
+	int16_t sBufferArray [ 2 ] [ 9 ] = { { 0 }, { 0 } };  //坐标X和Y进行11次采样
 
 	int32_t lAverage  [ 3 ], lDifference [ 3 ];
 
@@ -201,6 +203,7 @@ static uint8_t _xpt_read_adc_smooth_xy(strType_XPT2046_Coordinate *pScreenCoordi
 		sBufferArray [ 0 ] [ ucCount ] = sAD_X;  
 		sBufferArray [ 1 ] [ ucCount ] = sAD_Y;
 		
+        
 		ucCount ++; 
     
 	} while ( ( XPT2046_EXTI_Read() == XPT2046_EXTI_ActiveLevel ) && ( ucCount < 9 ) ); 	//用户点击触摸屏时即TP_INT_IN信号为低 并且 ucCount<9*/
@@ -213,16 +216,18 @@ static uint8_t _xpt_read_adc_smooth_xy(strType_XPT2046_Coordinate *pScreenCoordi
     /* 如果成功采样9次,进行滤波 */ 
 	if ( ucCount == 9 )   								
 	{  
+        
 		/* 为减少运算量,分别分3组取平均值 */
 		lAverage  [ 0 ] = ( sBufferArray [ 0 ] [ 0 ] + sBufferArray [ 0 ] [ 1 ] + sBufferArray [ 0 ] [ 2 ] ) / 3;
 		lAverage  [ 1 ] = ( sBufferArray [ 0 ] [ 3 ] + sBufferArray [ 0 ] [ 4 ] + sBufferArray [ 0 ] [ 5 ] ) / 3;
 		lAverage  [ 2 ] = ( sBufferArray [ 0 ] [ 6 ] + sBufferArray [ 0 ] [ 7 ] + sBufferArray [ 0 ] [ 8 ] ) / 3;
+        
+        
 		
 		/* 计算3组数据的差值 */
 		lDifference [ 0 ] = lAverage  [ 0 ]-lAverage  [ 1 ];
 		lDifference [ 1 ] = lAverage  [ 1 ]-lAverage  [ 2 ];
 		lDifference [ 2 ] = lAverage  [ 2 ]-lAverage  [ 0 ];
-		
 		/* 对上述差值取绝对值 */
 		lDifference [ 0 ] = lDifference [ 0 ]>0?lDifference [ 0 ]: ( -lDifference [ 0 ] );
 		lDifference [ 1 ] = lDifference [ 1 ]>0?lDifference [ 1 ]: ( -lDifference [ 1 ] );
@@ -231,7 +236,9 @@ static uint8_t _xpt_read_adc_smooth_xy(strType_XPT2046_Coordinate *pScreenCoordi
 		
 		/* 判断绝对差值是否都超过差值门限，如果这3个绝对差值都超过门限值，则判定这次采样点为野点,抛弃采样点，差值门限取为2 */
 		if (  lDifference [ 0 ] > XPT2046_THRESHOLD_CalDiff  &&  lDifference [ 1 ] > XPT2046_THRESHOLD_CalDiff  &&  lDifference [ 2 ] > XPT2046_THRESHOLD_CalDiff  ) 
+        {
 			return 0;
+        }
 		
 		
 		/* 计算它们的平均值，同时赋值给strScreenCoordinate */ 
@@ -265,8 +272,14 @@ static uint8_t _xpt_read_adc_smooth_xy(strType_XPT2046_Coordinate *pScreenCoordi
 		lDifference [ 2 ] = lDifference [ 2 ] > 0 ? lDifference [ 2 ] : ( - lDifference [ 2 ] );
 		
 		
-		if ( lDifference [ 0 ] > XPT2046_THRESHOLD_CalDiff && lDifference [ 1 ] > XPT2046_THRESHOLD_CalDiff && lDifference [ 2 ] > XPT2046_THRESHOLD_CalDiff ) 
+		if ( 
+            lDifference [ 0 ] > XPT2046_THRESHOLD_CalDiff && 
+            lDifference [ 1 ] > XPT2046_THRESHOLD_CalDiff && 
+            lDifference [ 2 ] > XPT2046_THRESHOLD_CalDiff 
+            ) 
+		{
 			return 0;
+        }
 		
 		if ( lDifference [ 0 ] < lDifference [ 1 ] )
 		{
@@ -279,7 +292,6 @@ static uint8_t _xpt_read_adc_smooth_xy(strType_XPT2046_Coordinate *pScreenCoordi
 			pScreenCoordinate ->y =  ( lAverage  [ 0 ] + lAverage  [ 2 ] ) / 2;
 		else
 			pScreenCoordinate ->y =  ( lAverage  [ 1 ] + lAverage  [ 2 ] ) / 2;
-				
 		return 1;		
 	}
 	else if ( ucCount > 1 )
@@ -385,7 +397,6 @@ static uint8_t _xpt2046_touch_calibrate(void)
         bsp_lcd_clear(0xFFFF);
         delay_ms(1500);
 
-        //printf("Touch Calibrate ......  x: %d y: %d\r\n" , strCrossCoordinate[i] .x, strCrossCoordinate[i].y);
         
         _lcd_draw_cross(strCrossCoordinate[i].x, strCrossCoordinate[i].y , 0xF800);  //显示校正用的“十”字
 
@@ -431,13 +442,10 @@ static uint8_t _xpt2046_touch_calibrate(void)
 #endif
 
     bsp_lcd_clear(0xFFFF);
-    //printf("Calibrate Succed!!!\r\n");
 	return 1;    
 
 Failure:
     bsp_lcd_clear(0xFFFF);
-    //printf("Calibrate fail!!!\r\n");
-    //printf("try again!!!\r\n");
     delay_ms(100);
     return 0;
 }
@@ -484,9 +492,13 @@ static bool _xpt2046_read_point(void)
     tp_dev_xpt2046->point.y = pDisplayCoordinate.y;
     //tp_dev_xpt2046->point.x = 480 - pDisplayCoordinate.y;
     //tp_dev_xpt2046->point.y = pDisplayCoordinate.x;
+    //usb_print("pDisplayCoordinate=%d,pDisplayCoordinate=%d\r\n", pDisplayCoordinate.x,pDisplayCoordinate.y);
+    //usb_print("tp_dev_xpt2046x=%d,tp_dev_xpt2046y=%d\r\n", tp_dev_xpt2046->point.x,tp_dev_xpt2046->point.y);
+    //usb_print("***************************\r\n");
+    //usb_print("x=%d,y=%d,2046=%d\r\n", tp_dev_xpt2046->point.x,tp_dev_xpt2046->point.y,strXPT2046_TouchPara);
     tp_dev_xpt2046->point.status = tp_dev_xpt2046->point.status != TP_STATE_RELEASED ? TP_STATE_HOLDE : XPT2046_EXTI_Read();
 #if TOUCH_LOGD_EN
-    printf("touch: x = %d y = %d status = %d\r\n" , tp_dev_xpt2046->point.x , tp_dev_xpt2046->point.y , tp_dev_xpt2046->point.status);
+    //usb_print("touch: x = %d y = %d status = %d\r\n" , tp_dev_xpt2046->point.x , tp_dev_xpt2046->point.y , tp_dev_xpt2046->point.status);
 #endif 
 
 #if TOUCH_DRAW_POINT_EN 

@@ -33,7 +33,7 @@ extern "C" {
 
 /* Includes ------------------------------------------------------------------*/
 #include "at32f403a_407.h"
-
+#include "stdint.h"
 /** @addtogroup AT32F403A_407_periph_driver
   * @{
   */

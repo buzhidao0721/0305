@@ -1,10 +1,10 @@
 .\objects\bsp_qspi_flash.o: BSP\bsp_qspi_flash.c
 .\objects\bsp_qspi_flash.o: BSP\bsp_qspi_flash.h
 .\objects\bsp_qspi_flash.o: BSP\at32f403a_407_board.h
-.\objects\bsp_qspi_flash.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\bsp_qspi_flash.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\bsp_qspi_flash.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\bsp_qspi_flash.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\bsp_qspi_flash.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\bsp_qspi_flash.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\bsp_qspi_flash.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\bsp_qspi_flash.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\bsp_qspi_flash.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h
@@ -39,4 +39,4 @@
 .\objects\bsp_qspi_flash.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\bsp_qspi_flash.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\bsp_qspi_flash.o: .\APP\define.h
-.\objects\bsp_qspi_flash.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+.\objects\bsp_qspi_flash.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h

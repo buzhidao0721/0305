@@ -23,7 +23,7 @@
   */
 
 #include "at32f403a_407_conf.h"
-
+#include "bsp_usb.h"
 /** @addtogroup AT32F403A_407_periph_driver
   * @{
   */
@@ -200,10 +200,11 @@ void tmr_base_init(tmr_type* tmr_x, uint32_t tmr_pr, uint32_t tmr_div)
 {
   /* set the pr value */
   tmr_x->pr = tmr_pr;
+  //tmr_x->pr = 65216;
+  //usb_print("tmr_pr = %d\r\n",tmr_pr);
 
   /* set the div value */
   tmr_x->div = tmr_div;
-
   /* trigger the overflow event to immediately reload pr value and div value */
   tmr_x->swevt_bit.ovfswtr = TRUE;
 }

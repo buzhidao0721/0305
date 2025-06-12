@@ -12,7 +12,7 @@ void tmr4_init(void)  //1HZ 用于电池管理
 
 	crm_periph_clock_enable(CRM_TMR4_PERIPH_CLOCK, TRUE);
 	// 240M/24000 = 10khz   
-	tmr_base_init(TMR4,9999,23999);  
+	tmr_base_init(TMR4,9999,15999);  
 
 	tmr_cnt_dir_set(TMR4,TMR_COUNT_UP);
 
@@ -56,7 +56,7 @@ void tmr12_init(enum CLOCK_WHICH clock_which )
 {
 	if(clock_which == USE_240MHZ)
 	{
-	 tmr_base_init(TMR12,250-1,240-1); //pr div  ==4khz		
+	 tmr_base_init(TMR12,250-1,160-1); //pr div  ==4khz		
 	}else if(clock_which == USE_1MHZ)
 	{
 	 tmr_base_init(TMR12,250-1,1-1); //pr div  ==4khz
@@ -68,7 +68,7 @@ void tmr12_init(enum CLOCK_WHICH clock_which )
 	tmr_output_default_para_init(&tmr_oc_init_structure);
 	tmr_oc_init_structure.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_A;
 	tmr_oc_init_structure.oc_idle_state = FALSE;
-	tmr_oc_init_structure.oc_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+	tmr_oc_init_structure.oc_polarity = TMR_OUTPUT_ACTIVE_LOW;		//beep脚为高电平，由TMR_OUTPUT_ACTIVE_HIGH改为TMR_OUTPUT_ACTIVE_LOW正常
 	tmr_oc_init_structure.oc_output_state = TRUE;
 	tmr_output_channel_config(TMR12, TMR_SELECT_CHANNEL_2, &tmr_oc_init_structure); //ctrl2,c m1_output_bit.c1octrl,  cctrl
 	tmr_channel_value_set(TMR12, TMR_SELECT_CHANNEL_2, 125-1);   //c1dt  c1dtΪռ�ձ�
@@ -85,7 +85,7 @@ void tmr13_init(void)
 	static uint32_t temp;
 	static uint32_t cnt=0;
 	
-	tmr_base_init(TMR13,500-1,240-1); //pr div  
+	tmr_base_init(TMR13,500-1,160-1); //pr div  
 	tmr_clock_source_div_set(TMR13, TMR_CLOCK_DIV1); //ctrl1_bit.clkdiv
 	tmr_cnt_dir_set(TMR13, TMR_COUNT_UP);			//ctrl1_bit.cnt_dir
 	

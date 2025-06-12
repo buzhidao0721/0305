@@ -45,14 +45,28 @@
     #define GT_INDEV_KEYPAD_LOG     0
 #endif
 
+
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+// keyboard lock
+#define _SET_KEYPAD_LOCK(_idv, _fg)     do{ \
+                                            (_idv)->data.keypad.lock = (_fg); \
+                                            gt_color_focus_set( _fg ? GT_FOCUS_COLOR_LOCK : GT_FOCUS_COLOR_SELECT);\
+                                        }while(0)
+
+#define _IS_KEYPAD_LOCKED(_idv)           ((_idv)->data.keypad.lock)
+#endif
 /* private typedef ------------------------------------------------------*/
 
+typedef struct {
+    bool val;
+    gt_event_type_et ( * get_direct_event_type_cb)(gt_dir_et gesture);
+}_indev_obj_props_handler_st;
 
 
 
 /* static variables -----------------------------------------------------*/
 
-static gt_indev_param_st _indev_params = {
+static GT_ATTRIBUTE_RAM_DATA gt_indev_param_st _indev_params = {
     .enabled = true,
 };
 
@@ -61,11 +75,11 @@ static gt_indev_param_st _indev_params = {
 
 
 /* static functions -----------------------------------------------------*/
-static inline bool _is_scroll_vertical(gt_dir_et dir) {
+static GT_ATTRIBUTE_RAM_TEXT inline bool _is_scroll_vertical(gt_dir_et dir) {
     return (GT_DIR_UP == dir || GT_DIR_DOWN == dir) ? true : false;
 }
 
-static gt_size_t _scroll_predict(gt_indev_st * indev, gt_size_t v)
+static GT_ATTRIBUTE_RAM_TEXT gt_size_t _scroll_predict(gt_indev_st * indev, gt_size_t v)
 {
     gt_size_t result = 0;
     GT_CHECK_BACK_VAL(indev, result);
@@ -79,7 +93,7 @@ static gt_size_t _scroll_predict(gt_indev_st * indev, gt_size_t v)
     return result;
 }
 
-static gt_obj_st * _search_not_fixed_by_parent_recursive(gt_obj_st * obj) {
+static GT_ATTRIBUTE_RAM_TEXT gt_obj_st * _search_not_fixed_by_parent_recursive(gt_obj_st * obj) {
     gt_obj_st * ptr = obj;
     while(ptr) {
         if (false == ptr->fixed) {
@@ -90,7 +104,7 @@ static gt_obj_st * _search_not_fixed_by_parent_recursive(gt_obj_st * obj) {
     return ptr;
 }
 
-static gt_dir_et _get_scroll_dir(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT gt_dir_et _get_scroll_dir(gt_indev_st * indev) {
     struct _point * point_p = &indev->data.point;
     gt_dir_et ret = (gt_dir_et)point_p->gesture;
     if (ret) {
@@ -119,7 +133,28 @@ static gt_dir_et _get_scroll_dir(gt_indev_st * indev) {
     return ret;
 }
 
-static bool _is_indev_home_gesture(gt_indev_st * indev, gt_event_type_et* event) {
+static GT_ATTRIBUTE_RAM_TEXT bool
+_scr_has_home_gesture_events(gt_obj_st * target, gt_event_type_et event) {
+    if (GT_EVENT_TYPE_NONE == event) {
+        return false;
+    }
+    if (NULL == target) {
+        return false;
+    }
+    gt_obj_st * tar_scr = gt_obj_within_which_scr(target);
+#if GT_CFG_ENABLE_DIALOG
+    if (gt_dialog_has_showing()) {
+        tar_scr = gt_dialog_get_active_obj();
+    }
+#endif
+    if (NULL == tar_scr) {
+        return false;
+    }
+    return gt_event_has_event_cb(tar_scr, event);
+}
+
+static GT_ATTRIBUTE_RAM_TEXT bool
+_is_indev_home_gesture(gt_indev_st * indev, gt_obj_st * target, gt_event_type_et * event) {
     struct _point * point_p = &indev->data.point;
     point_p->gesture = _get_scroll_dir(indev);
 
@@ -127,39 +162,37 @@ static bool _is_indev_home_gesture(gt_indev_st * indev, gt_event_type_et* event)
         return false;
     }
 
+    gt_event_type_et tmp_e = GT_EVENT_TYPE_NONE;
     if (GT_DIR_DOWN == point_p->gesture) {
         // top
         if (GT_CFG_DEFAULT_AREA_HOME_GESTURE_TOP >= point_p->act.y) {
-            if(event) *event = GT_EVENT_TYPE_INPUT_HOME_GESTURE_TOP;
-            return true;
+            tmp_e = GT_EVENT_TYPE_INPUT_HOME_GESTURE_TOP;
         }
     }
     else if (GT_DIR_UP == point_p->gesture) {
         // bottom
-        if (GT_CFG_DEFAULT_AREA_HOME_GESTURE_BOTTOM >= GT_SCREEN_HEIGHT - point_p->act.y) {
-            if(event) *event = GT_EVENT_TYPE_INPUT_HOME_GESTURE_BOTTOM;
-            return true;
+        if (GT_CFG_DEFAULT_AREA_HOME_GESTURE_BOTTOM >= gt_disp_get_res_ver(NULL) - point_p->act.y) {
+            tmp_e = GT_EVENT_TYPE_INPUT_HOME_GESTURE_BOTTOM;
         }
     }
     else if (GT_DIR_LEFT == point_p->gesture) {
         // right
-        if (GT_CFG_DEFAULT_AREA_HOME_GESTURE_RIGHT >= GT_SCREEN_WIDTH - point_p->act.x) {
-            if(event) *event = GT_EVENT_TYPE_INPUT_HOME_GESTURE_RIGHT;
-            return true;
+        if (GT_CFG_DEFAULT_AREA_HOME_GESTURE_RIGHT >= gt_disp_get_res_hor(NULL) - point_p->act.x) {
+            tmp_e = GT_EVENT_TYPE_INPUT_HOME_GESTURE_RIGHT;
         }
     }
     else if (GT_DIR_RIGHT == point_p->gesture) {
         // left
         if (GT_CFG_DEFAULT_AREA_HOME_GESTURE_LEFT >= point_p->act.x) {
-            if(event) *event = GT_EVENT_TYPE_INPUT_HOME_GESTURE_LEFT;
-            return true;
+            tmp_e = GT_EVENT_TYPE_INPUT_HOME_GESTURE_LEFT;
         }
     }
 
-    return false;
+    if (event) { *event = tmp_e; }
+    return _scr_has_home_gesture_events(target, tmp_e);
 }
 
-static bool _indev_send_home_gesture_event(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT bool _indev_send_home_gesture_event(gt_indev_st * indev) {
     if ((gt_tick_get() - indev->timestamp_start) > GT_CFG_DEFAULT_POINT_HOME_GESTURE_TIME) {
         return false;
     }
@@ -167,23 +200,34 @@ static bool _indev_send_home_gesture_event(gt_indev_st * indev) {
     gt_obj_st * scr = gt_disp_get_scr();
     gt_event_type_et e = GT_EVENT_TYPE_NONE;
 
-    if (false == _is_indev_home_gesture(indev, &e)) {
+#if GT_CFG_ENABLE_DIALOG
+    if (gt_dialog_has_showing()) {
+        if (false == _is_indev_home_gesture(indev, gt_disp_get_layer_top(), &e)) {
+            return false;
+        }
+        gt_event_send(gt_dialog_get_active_obj(), e, NULL);
+        goto scroll_throw_lb;
+    }
+#endif
+    if (false == _is_indev_home_gesture(indev, scr, &e)) {
         return false;
     }
 
     gt_event_send(scr, e, NULL);
 
+scroll_throw_lb:
     if (indev->scroll_throw_anim) {
         gt_anim_set_time(indev->scroll_throw_anim, 0);
     }
     return true;
 }
 
-static inline bool _absorb_handler(gt_obj_st const * const obj_scroll, struct _point const * const point_p, gt_size_t * dx, gt_size_t * dy) {
+static GT_ATTRIBUTE_RAM_TEXT inline void
+_absorb_handler(gt_obj_st const * const obj_scroll, struct _point const * const point_p, gt_size_t * dx, gt_size_t * dy) {
     uint16_t w_parent = obj_scroll->parent->area.w;
     uint16_t h_parent = obj_scroll->parent->area.h;
-    gt_size_t left = 0, right = GT_SCREEN_WIDTH;
-    gt_size_t top = 0, bottom = GT_SCREEN_HEIGHT;
+    gt_size_t left = 0, right = gt_disp_get_res_hor(NULL);
+    gt_size_t top = 0, bottom = gt_disp_get_res_ver(NULL);
 
     if (false == obj_scroll->absorb_dir) {
         /** hor */
@@ -244,11 +288,11 @@ static inline bool _absorb_handler(gt_obj_st const * const obj_scroll, struct _p
  *
  * @param indev
  */
-static void _indev_scroll_throw_handler(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT void _indev_scroll_throw_handler(gt_indev_st * indev) {
     struct _point * point_p = &indev->data.point;
     point_p->gesture = _get_scroll_dir(indev);
 
-    if((uint16_t)GT_DIR_NONE == point_p->gesture) {
+    if ((uint16_t)GT_DIR_NONE == point_p->gesture) {
         return ;
     }
 
@@ -283,7 +327,101 @@ static void _indev_scroll_throw_handler(gt_indev_st * indev) {
     gt_obj_scroll_to(obj_scroll, dx, dy, GT_ANIM_ON);
 }
 
-static void _indev_scroll_throw_exec_cb(void * indev, int32_t v) {
+static GT_ATTRIBUTE_RAM_TEXT inline bool
+_indev_is_scroll(gt_indev_st * indev) {
+    struct _point * point_p = &indev->data.point;
+    if (gt_abs(point_p->scroll_sum.x) >= indev->drv->limit_pixel_scroll) {
+        return true;
+    }
+    if (gt_abs(point_p->scroll_sum.y) >= indev->drv->limit_pixel_scroll) {
+        return true;
+    }
+    return false;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT inline bool
+_indev_is_scroll_throw(gt_indev_st * indev) {
+    struct _point * point_p = &indev->data.point;
+    return point_p->scroll_throw.x || point_p->scroll_throw.y ? true : false;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT inline void
+_indev_scroll_throw_reset(gt_indev_st * indev) {
+    indev->scroll_throw_anim = NULL;
+    indev->data.point.scroll_throw.x = 0;
+    indev->data.point.scroll_throw.y = 0;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT void _indev_scroll_throw_deleted_cb(struct gt_anim_s * anim) {
+    gt_indev_st * dev_p = (gt_indev_st * )anim->tar;
+    struct _point * point_p = &dev_p->data.point;
+
+    _indev_scroll_throw_reset(dev_p);
+    point_p->obj_scroll = NULL;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT gt_event_type_et
+_get_scroll_direct_event_type_by(gt_dir_et gesture) {
+    char scroll_dir[] = {
+        [GT_DIR_NONE]  = GT_EVENT_TYPE_NONE,
+        [GT_DIR_UP]    = GT_EVENT_TYPE_INPUT_SCROLL_DOWN,
+        [GT_DIR_DOWN]  = GT_EVENT_TYPE_INPUT_SCROLL_UP,
+        [GT_DIR_LEFT]  = GT_EVENT_TYPE_INPUT_SCROLL_RIGHT,
+        [GT_DIR_RIGHT] = GT_EVENT_TYPE_INPUT_SCROLL_LEFT,
+    };
+    if ((int)gesture >= _GT_DIR_MAX_COUNT) {
+        return GT_EVENT_TYPE_NONE;
+    }
+    return (int)gesture < _GT_DIR_MAX_COUNT ? scroll_dir[gesture] : GT_EVENT_TYPE_NONE;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT gt_event_type_et
+_get_swipe_direct_event_type_by(gt_dir_et gesture) {
+    char swipe_dir[] = {
+        [GT_DIR_NONE]  = GT_EVENT_TYPE_NONE,
+        [GT_DIR_UP]    = GT_EVENT_TYPE_SWIPE_UP,
+        [GT_DIR_DOWN]  = GT_EVENT_TYPE_SWIPE_DOWN,
+        [GT_DIR_LEFT]  = GT_EVENT_TYPE_SWIPE_LEFT,
+        [GT_DIR_RIGHT] = GT_EVENT_TYPE_SWIPE_RIGHT,
+    };
+    if ((int)gesture >= _GT_DIR_MAX_COUNT) {
+        return GT_EVENT_TYPE_NONE;
+    }
+    return (int)gesture < _GT_DIR_MAX_COUNT ? swipe_dir[gesture] : GT_EVENT_TYPE_NONE;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT inline void
+_scroll_raw_handler(struct _point * point_p, gt_size_t dx, gt_size_t dy) {
+    if (_is_scroll_vertical((gt_dir_et)point_p->gesture)) {
+        dx = 0;
+        point_p->scroll_throw.x = 0;
+        gt_obj_set_scroll_ud(point_p->obj_scroll, GT_DIR_DOWN == point_p->gesture ? true : false);
+    } else {
+        dy = 0;
+        point_p->scroll_throw.y = 0;
+        gt_obj_set_scroll_lr(point_p->obj_scroll, GT_DIR_RIGHT == point_p->gesture ? true : false);
+    }
+    gt_obj_scroll_to(point_p->obj_scroll, dx, dy, GT_ANIM_OFF);
+}
+
+static GT_ATTRIBUTE_RAM_TEXT void
+_indev_scroll_throw_start_cb(struct gt_anim_s * anim) {
+    gt_indev_st * dev_p = (gt_indev_st * )anim->tar;
+    struct _point * point_p = &dev_p->data.point;
+    bool is_scroll = _indev_is_scroll(dev_p);
+
+    if (false == point_p->obj_scroll->ignore_throw) {
+        return;
+    }
+    if (false == is_scroll) { return; }
+    /** Throw scroll handler immediately by ignore_throw */
+    _scroll_raw_handler(point_p, point_p->scroll_sum.x, point_p->scroll_sum.y);
+    gt_event_send(point_p->obj_scroll, GT_EVENT_TYPE_INPUT_SCROLL_END, NULL);
+    _indev_scroll_throw_deleted_cb(anim);
+    gt_anim_del_safe_by(dev_p);
+}
+
+static GT_ATTRIBUTE_RAM_TEXT void _indev_scroll_throw_exec_cb(void * indev, int32_t v) {
     GT_UNUSED(v);
     gt_indev_st * ptr = (gt_indev_st *)indev;
     struct _point * point_p = &ptr->data.point;
@@ -298,19 +436,51 @@ static void _indev_scroll_throw_exec_cb(void * indev, int32_t v) {
     }
 }
 
-static inline void _indev_scroll_throw_reset(gt_indev_st * indev) {
-    indev->scroll_throw_anim = NULL;
-    indev->data.point.scroll_throw.x = 0;
-    indev->data.point.scroll_throw.y = 0;
+static inline void GT_ATTRIBUTE_RAM_TEXT
+_indev_send_object_prop_event(struct _point * point_p) {
+    gt_event_type_et e_type = GT_EVENT_TYPE_NONE;
+    _indev_obj_props_handler_st props_hdl[] = {
+        { point_p->obj_scroll->finger_unfollow, _get_scroll_direct_event_type_by },
+        { point_p->obj_scroll->swipe_dir,       _get_swipe_direct_event_type_by }
+    };
+
+    for (gt_size_t i = 0, cnt = sizeof(props_hdl) / sizeof(_indev_obj_props_handler_st); i < cnt; ++i) {
+        if (0 == props_hdl[i].val) {
+            continue;
+        }
+        e_type = props_hdl[i].get_direct_event_type_cb((gt_dir_et)point_p->gesture);
+        if (GT_EVENT_TYPE_NONE == e_type) {
+            continue;
+        }
+        gt_event_send(point_p->obj_scroll, e_type, NULL);
+    }
 }
 
-static void _indev_scroll_throw_ready_cb(struct gt_anim_s * anim) {
+static GT_ATTRIBUTE_RAM_TEXT void _indev_scroll_throw_ready_cb(struct gt_anim_s * anim) {
     gt_indev_st * dev_p = (gt_indev_st * )anim->tar;
+    struct _point * point_p = &dev_p->data.point;
+    bool is_scroll_throw = _indev_is_scroll_throw(dev_p);
 
     _indev_scroll_throw_reset(dev_p);
+    if (false == gt_obj_check_scr(point_p->obj_scroll)) {
+        return ;
+    }
+    if (false == is_scroll_throw) {
+        _indev_send_object_prop_event(point_p);
+    }
+    if (_is_scroll_vertical((gt_dir_et)point_p->gesture)) {
+        if (GT_SCROLL_SNAP_NONE == gt_obj_get_scroll_snap_y(point_p->obj_scroll)) {
+            gt_event_send(point_p->obj_scroll, GT_EVENT_TYPE_INPUT_SCROLL_END, NULL);
+        }
+    }else {
+        if (GT_SCROLL_SNAP_NONE == gt_obj_get_scroll_snap_x(point_p->obj_scroll)) {
+            gt_event_send(point_p->obj_scroll, GT_EVENT_TYPE_INPUT_SCROLL_END, NULL);
+        }
+    }
 }
 
-static inline void _indev_scroll_throw_handler_anim_start(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT inline void
+_indev_scroll_throw_handler_anim_start(gt_indev_st * indev) {
     if (_indev_send_home_gesture_event(indev)) {
         _indev_scroll_throw_reset(indev);
         return ;
@@ -320,9 +490,10 @@ static inline void _indev_scroll_throw_handler_anim_start(gt_indev_st * indev) {
     gt_anim_set_target(&anim, indev);
     gt_anim_set_value(&anim, 0, 1024);
     gt_anim_set_time(&anim, 1024);
+    gt_anim_set_start_cb(&anim, _indev_scroll_throw_start_cb);
     gt_anim_set_exec_cb(&anim, _indev_scroll_throw_exec_cb);
     gt_anim_set_ready_cb(&anim, _indev_scroll_throw_ready_cb);
-    gt_anim_set_deleted_cb(&anim, _indev_scroll_throw_ready_cb);
+    gt_anim_set_deleted_cb(&anim, _indev_scroll_throw_deleted_cb);
     indev->scroll_throw_anim = gt_anim_start(&anim);
 }
 
@@ -331,37 +502,43 @@ static inline void _indev_scroll_throw_handler_anim_start(gt_indev_st * indev) {
  *
  * @param indev
  */
-static void _indev_scroll_handler(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT void _indev_scroll_handler(gt_indev_st * indev) {
     struct _point * point_p = &indev->data.point;
 
     point_p->scroll_sum.x += point_p->scroll_diff.x;
     point_p->scroll_sum.y += point_p->scroll_diff.y;
     point_p->gesture = _get_scroll_dir(indev);
 
-    if ((uint16_t)GT_DIR_NONE == point_p->gesture) {
-        return;
+    if ((uint16_t)GT_DIR_NONE == point_p->gesture) { return; }
+
+    if (NULL == point_p->obj_scroll) {
+        if (point_p->obj_target->fixed) {
+            /** if widget fixed, then search it parent's widget to scroll */
+            point_p->obj_target = _search_not_fixed_by_parent_recursive(point_p->obj_target);
+        }
+        gt_event_send(point_p->obj_target, GT_EVENT_TYPE_INPUT_SCROLL_START, NULL);
     }
-    gt_size_t dx = 0;
-    gt_size_t dy = 0;
     point_p->obj_scroll = point_p->obj_target;
 
-    if (_is_indev_home_gesture(indev, NULL)) {
+    if (_is_indev_home_gesture(indev, point_p->obj_scroll, NULL)) {
+        if (false == point_p->is_home_gesture) {
+            point_p->is_home_gesture = true;
+            gt_event_send(point_p->obj_scroll, GT_EVENT_TYPE_INPUT_PRESS_LOST, NULL);
+        }
         return ;
     }
 
-    if (_is_scroll_vertical((gt_dir_et)point_p->gesture)) {
-        dy = point_p->scroll_diff.y;
-        point_p->scroll_throw.x = 0;
-        gt_obj_set_scroll_ud(point_p->obj_scroll, GT_DIR_DOWN == point_p->gesture ? true : false);
-    } else {
-        dx = point_p->scroll_diff.x;
-        point_p->scroll_throw.y = 0;
-        gt_obj_set_scroll_lr(point_p->obj_scroll, GT_DIR_RIGHT == point_p->gesture ? true : false);
+    if (GT_SCROLL_DISABLE == point_p->obj_scroll->scroll_dir) {
+        point_p->obj_scroll = NULL;
+        return;
     }
-    gt_obj_scroll_to(point_p->obj_scroll, dx, dy, GT_ANIM_OFF);
+
+    if (point_p->obj_scroll->finger_unfollow) { return ; }
+
+    _scroll_raw_handler(point_p, point_p->scroll_diff.x, point_p->scroll_diff.y);
 }
 
-static inline void _send_released_event(struct _point * point_p) {
+static GT_ATTRIBUTE_RAM_TEXT inline void _send_released_event(struct _point * point_p) {
     gt_event_type_et event_type = GT_EVENT_TYPE_INPUT_RELEASED;
 
     if (point_p->obj_act != point_p->obj_target) {
@@ -379,7 +556,7 @@ static inline void _send_released_event(struct _point * point_p) {
     }
 }
 
-static inline void _scroll_calc_throw_distance(struct _point * point_p) {
+static GT_ATTRIBUTE_RAM_TEXT inline void _scroll_calc_throw_distance(struct _point * point_p) {
     point_p->scroll_diff.x = point_p->newly.x - point_p->last.x;
     point_p->scroll_diff.y = point_p->newly.y - point_p->last.y;
 
@@ -387,10 +564,10 @@ static inline void _scroll_calc_throw_distance(struct _point * point_p) {
     point_p->scroll_throw.y = (point_p->scroll_throw.y + point_p->scroll_diff.y) >> 1;
 }
 
-static void _indev_released_handle(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT void _indev_released_handle(gt_indev_st * indev) {
     struct _point * point_p = &indev->data.point;
     if (NULL == point_p->obj_target) {
-        return;
+        goto clr_lb;
     }
 
 #if GT_INDEV_POINT_LOG
@@ -400,14 +577,18 @@ static void _indev_released_handle(gt_indev_st * indev) {
     _send_released_event(point_p);
     point_p->obj_act = NULL;
 
-    if (point_p->obj_scroll) {
+    if (NULL == point_p->obj_scroll) {
+        goto tar_clr_lb;
+    }
 #if GT_INDEV_SCROLL_THROW_SPEED_UP
         _scroll_calc_throw_distance(point_p);
 #endif
         _indev_scroll_throw_handler_anim_start(indev);
-    }
+tar_clr_lb:
     point_p->obj_target = NULL;
+clr_lb:
     point_p->obj_origin = NULL;
+    point_p->is_home_gesture = false;
 }
 
 /**
@@ -416,7 +597,7 @@ static void _indev_released_handle(gt_indev_st * indev) {
  * @return true can not be activated
  * @return false can be activated
  */
-static bool _obj_outside_can_not_be_activated(void) {
+static GT_ATTRIBUTE_RAM_TEXT bool _obj_outside_can_not_be_activated(void) {
 #if GT_CFG_ENABLE_DIALOG
     if (gt_dialog_has_showing()) {
         return true;
@@ -432,7 +613,7 @@ static bool _obj_outside_can_not_be_activated(void) {
  * @param new_action true: new action, false: continue action
  * @return gt_obj_st* NULL or active object
  */
-static gt_obj_st * _search_active_obj_from_all_layers(gt_point_st * point, bool new_action) {
+static GT_ATTRIBUTE_RAM_TEXT gt_obj_st * _search_active_obj_from_all_layers(gt_point_st * point, bool new_action) {
     gt_obj_st * scr = gt_disp_get_scr();
     gt_obj_st * ret = NULL;
 #if GT_USE_LAYER_TOP
@@ -456,20 +637,53 @@ static gt_obj_st * _search_active_obj_from_all_layers(gt_point_st * point, bool 
     return ret;
 }
 
-static void _indev_pressed_handle(gt_indev_st * indev) {
+static GT_ATTRIBUTE_RAM_TEXT uint32_t _indev_reset_start_timestamp(gt_indev_st * indev) {
+    indev->timestamp_start = gt_tick_get();
+    indev->timestamp_pressing = indev->timestamp_start;
+    indev->timestamp_long_pressed = indev->timestamp_start;
+    return indev->timestamp_start;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT inline bool _is_pressing_handler_after_long_pressed(gt_indev_st * indev) {
+    return indev->timestamp_long_pressed != indev->timestamp_start;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT inline bool _is_pressing_timeout(gt_indev_st * indev) {
+    return (gt_tick_get() - indev->timestamp_pressing) >= indev->drv->limit_time_pressing;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT inline bool _is_long_pressed_timeout(gt_indev_st * indev) {
+    return indev->timestamp_long_pressed == indev->timestamp_start &&
+        (gt_tick_get() - indev->timestamp_start) >= indev->drv->limit_time_long_pressed;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT void _indev_pressed_handle(gt_indev_st * indev) {
     gt_point_st point_ret;
     struct _point * point_p = &indev->data.point;
 
     if (NULL == point_p->obj_target) {
-        indev->timestamp_start = gt_tick_get();
-        indev->timestamp_long_press = indev->timestamp_start;
+        if (point_p->obj_origin) {
+            /** prev screen or the last complete process did not complete */
+            return;
+        }
+        _indev_reset_start_timestamp(indev);
 
         _gt_indev_point_set_value(&point_p->scroll_sum, 0, 0);
         _gt_indev_point_set_value(&point_p->scroll_diff, 0, 0);
         /* save pressed obj */
         point_p->gesture = GT_DIR_NONE;
+        if (indev->scroll_throw_anim) {
+            if (point_p->obj_scroll) {
+                /** End of prev scroll event */
+                gt_event_send(point_p->obj_scroll, GT_EVENT_TYPE_INPUT_SCROLL_END, NULL);
+                point_p->obj_scroll = NULL;
+            }
+            gt_anim_set_paused(indev->scroll_throw_anim, true);
+            gt_anim_del_by(indev->scroll_throw_anim);
+            _indev_scroll_throw_reset(indev);
+        }
         point_p->obj_act = _search_active_obj_from_all_layers(&point_p->newly, true);
-        GT_CHECK_BACK(point_p->obj_act);
+        if (NULL == point_p->obj_act) { return; }
         if (gt_obj_is_untouchability(point_p->obj_act)) {
             return;
         }
@@ -501,26 +715,25 @@ static void _indev_pressed_handle(gt_indev_st * indev) {
         /** Hold for a long time to trigger multiple times */
         gt_obj_get_click_point_by_phy_point(point_p->obj_target, &point_p->newly, &point_ret);
         _gt_obj_set_process_point(point_p->obj_target, &point_ret);
-        if( (gt_tick_get() - indev->timestamp_long_press) >= indev->drv->limit_timers_long_press ){
-            indev->timestamp_long_press = gt_tick_get();
+
+        if (_is_pressing_handler_after_long_pressed(indev)) {
+            if (_is_pressing_timeout(indev)) {
+                indev->timestamp_pressing = gt_tick_get();
             gt_event_send(point_p->obj_target, GT_EVENT_TYPE_INPUT_PRESSING, NULL);
         }
+        } else if (_is_long_pressed_timeout(indev)) {
+            indev->timestamp_long_pressed = gt_tick_get();
+            indev->timestamp_pressing = indev->timestamp_long_pressed;  /** skip pressing time to toggle */
+            gt_event_send(point_p->obj_target, GT_EVENT_TYPE_INPUT_LONG_PRESSED, NULL);
     }
-    if (point_p->obj_target->fixed && point_p->obj_scroll) {
-        /** if widget fixed, then search it parent's widget to scroll */
-        if (point_p->obj_scroll == point_p->obj_target) {
-            point_p->obj_target = _search_not_fixed_by_parent_recursive(point_p->obj_target);
         }
-    }
-
     _scroll_calc_throw_distance(point_p);
 
     GT_CHECK_BACK(point_p->obj_target);
     _indev_scroll_handler(indev);
 }
 
-static void _gt_indev_handler_point(gt_indev_st * indev)
-{
+static GT_ATTRIBUTE_RAM_TEXT void _gt_indev_handler_point(gt_indev_st * indev) {
     struct _point * point_p = &indev->data.point;
     gt_indev_data_st data_indev = {
         .point.x = point_p->newly.x,
@@ -534,7 +747,8 @@ static void _gt_indev_handler_point(gt_indev_st * indev)
         return;
     }
 
-    if (data_indev.point.x > GT_SCREEN_WIDTH || data_indev.point.y > GT_SCREEN_HEIGHT) {
+    if (data_indev.point.x > gt_disp_get_res_hor(NULL) ||
+        data_indev.point.y > gt_disp_get_res_ver(NULL)) {
         // GT_LOGW(GT_LOG_TAG_TP, "point out of range: x:%d, y:%d", data_indev.point.x, data_indev.point.y);
         return;
     }
@@ -556,8 +770,7 @@ static void _gt_indev_handler_point(gt_indev_st * indev)
     _gt_indev_point_set_value(&point_p->last, point_p->newly.x, point_p->newly.y);
 }
 
-static void _gt_indev_handler_button(gt_indev_st * indev)
-{
+static GT_ATTRIBUTE_RAM_TEXT void _gt_indev_handler_button(gt_indev_st * indev) {
     static uint8_t flag_key_down = 0;
     static uint32_t last_run = 0;
     gt_indev_data_st data_indev = {
@@ -584,21 +797,91 @@ static void _gt_indev_handler_button(gt_indev_st * indev)
         indev->data.button.count_keydown = 0;
     }
 
-    if (indev->data.button.count_keydown != 0 && (gt_tick_get() - last_run) % indev->drv->limit_timers_long_press == 0) {
+    if (indev->data.button.count_keydown != 0 && (gt_tick_get() - last_run) % indev->drv->limit_time_pressing == 0) {
         /* trigger an button event:continue mode */
         indev->data.button.count_keydown = 0;
         GT_LOGV(GT_LOG_TAG_GUI, "continue mode trigger an button event, key id[%d]",indev->data.button.id );
     }
 }
 
-static void _gt_indev_handler_keypad(gt_indev_st* indev)
-{
+#if GT_USE_LAYER_TOP
+/**
+ * @brief Whether the key is a global key value, need to be captured by the top layer
+ *
+ * @param key
+ * @return true
+ * @return false
+ */
+static GT_ATTRIBUTE_RAM_TEXT inline bool _kp_is_global_key_value(uint32_t key) {
+    switch (key) {
+        case GT_KEY_NEXT:
+        case GT_KEY_PREV:
+        case GT_KEY_ESC:
+        case GT_KEY_BACK:
+        case GT_KEY_MENU:
+        case GT_KEY_ENTER: {
+            return true;
+        }
+        default:
+            break;
+    }
+    return false;
+}
+#endif
+
+
+static GT_ATTRIBUTE_RAM_TEXT gt_obj_st* _find_keypad_target_obj(gt_indev_st* indev) {
+    gt_obj_st * scr = gt_disp_get_scr();
+
+    gt_obj_st* top_obj = NULL;
+    gt_obj_st* scr_obj = gt_find_clicked_obj_by_focus(scr);
+
+#if GT_USE_LAYER_TOP
+    gt_obj_st* layer_top = gt_disp_get_layer_top();
+    if(gt_disp_layer_top_has_active_obj()){
+        top_obj = gt_find_clicked_obj_by_focus(layer_top);
+    }
+
+    if(top_obj){
+        if(1 != indev->data.keypad.last_layer){
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+            _SET_KEYPAD_LOCK(indev, false);
+#endif
+            if(scr_obj != scr){
+                gt_obj_set_focus(scr_obj, gt_obj_is_focus(scr_obj));
+            }
+            if(top_obj != layer_top){
+                gt_obj_set_focus(top_obj, gt_obj_is_focus(top_obj));
+            }
+        }
+    }
+    else{
+        if(0 != indev->data.keypad.last_layer) {
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+            _SET_KEYPAD_LOCK(indev, false);
+#endif
+            if(scr_obj != scr){
+                gt_obj_set_focus(scr_obj, gt_obj_is_focus(scr_obj));
+            }
+        }
+    }
+#endif
+
+    indev->data.keypad.last_layer = top_obj ? 1 : 0;
+
+
+    return top_obj ? top_obj : scr_obj;
+}
+
+static GT_ATTRIBUTE_RAM_TEXT void _gt_indev_handler_keypad(gt_indev_st* indev) {
     gt_indev_data_st data_indev = {
         .key = GT_KEY_NONE,
         .state = GT_INDEV_STATE_INVALID,
     };
     static uint32_t last_key = GT_KEY_NONE;
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
     gt_obj_st * scr = gt_disp_get_scr();
+#endif
 
     indev->drv->read_cb(indev->drv, &data_indev);
     if (GT_INDEV_STATE_INVALID == data_indev.state) {
@@ -606,74 +889,238 @@ static void _gt_indev_handler_keypad(gt_indev_st* indev)
     }
 
     indev->state = data_indev.state;
-    indev->data.keypad.obj_target = gt_find_clicked_obj_by_focus(scr);
+    gt_obj_st* layer_top = gt_disp_get_layer_top();
+    gt_obj_st* obj_target = _find_keypad_target_obj(indev);
 
-    if(GT_INDEV_STATE_RELEASED == indev->state){
-        if(indev->data.keypad.count_keydown != 0 && GT_KEY_ENTER == indev->data.keypad.key){
-            _indev_params.param.keypad_key = GT_KEY_ENTER;
-            if (false == gt_obj_is_untouchability(indev->data.keypad.obj_target)) {
-                gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_RELEASED, &_indev_params);
-            }
+
+    if (GT_INDEV_STATE_RELEASED == indev->state) {
+        if (GT_KEY_NONE == last_key) {
+            last_key = GT_KEY_NONE;
+            return;
         }
-        indev->data.keypad.count_keydown = 0;
+
+        _indev_params.param.keypad_key = indev->data.keypad.key;
+#if GT_USE_LAYER_TOP
+        if (_kp_is_global_key_value(indev->data.keypad.key) && gt_global_get_event_count()) {
+            _gt_global_core_indev_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY_RELEASED, &_indev_params);
+        }
+#endif
+        gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY_RELEASED, &_indev_params);
+
+        if (GT_KEY_ENTER == indev->data.keypad.key &&
+            false == gt_obj_is_untouchability(indev->data.keypad.obj_origin)) {
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_RELEASED, &_indev_params);
+            }
+
+#if GT_INDEV_KEYPAD_LOG
+        GT_LOG_A(GT_LOG_TAG_TP, "keypad key: %#X, state: %d obj type: %d",
+                    indev->data.keypad.key, indev->state, gt_obj_class_get_type(indev->data.keypad.obj_target));
+#endif
+        indev->data.keypad.obj_target = NULL;
+        indev->data.keypad.obj_origin = NULL;
         last_key = GT_KEY_NONE;
-        return ;
+        return;
     }
     // 新的按键
-    if(GT_KEY_NONE == last_key || last_key != data_indev.key)
-    {
+    if (GT_KEY_NONE == last_key || last_key != data_indev.key) {
         indev->data.keypad.key = data_indev.key;
         last_key = data_indev.key;
-        indev->data.keypad.count_keydown = 0;
+        indev->data.keypad.obj_target = obj_target;
+        indev->data.keypad.obj_origin = obj_target;
+        _indev_reset_start_timestamp(indev);
+        _indev_params.param.keypad_key = indev->data.keypad.key;
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+        if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_RIGHT == indev->data.keypad.key){
+            gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_RIGHT);
+            if(!chg.dst) { goto _key_pressed; }
+            gt_obj_focus_change_display(&chg);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        }
+        else if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_LEFT == indev->data.keypad.key){
+            gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_LEFT);
+            if(!chg.dst) { goto _key_pressed; }
+            gt_obj_focus_change_display(&chg);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        }
+        else if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_DOWN == indev->data.keypad.key){
+            gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_DOWN);
+            if(!chg.dst) { goto _key_pressed; }
+            gt_obj_focus_change_display(&chg);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        }
+        else if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_UP == indev->data.keypad.key){
+            gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_UP);
+            if(!chg.dst) { goto _key_pressed; }
+            gt_obj_focus_change_display(&chg);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        }
+        else if (!_IS_KEYPAD_LOCKED(indev) && GT_KEY_ENTER == indev->data.keypad.key
+                && scr != indev->data.keypad.obj_origin
+#if GT_USE_LAYER_TOP
+                && layer_top != indev->data.keypad.obj_origin
+#endif
+        ){
+            _SET_KEYPAD_LOCK(indev, true);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY, &_indev_params);
+            gt_disp_invalid_area(indev->data.keypad.obj_origin);
+        }
+        else if (_IS_KEYPAD_LOCKED(indev) && GT_KEY_ESC == indev->data.keypad.key){
+            _SET_KEYPAD_LOCK(indev, false);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            gt_disp_invalid_area(indev->data.keypad.obj_origin);
+        }
+#else
         if(GT_KEY_NEXT == indev->data.keypad.key){
-            gt_obj_next_focus_change(indev->data.keypad.obj_target);
-            _indev_params.param.keypad_key = GT_KEY_NEXT;
-            gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            gt_obj_change_st chg = gt_obj_next_focus_change(indev->data.keypad.obj_origin);
+            gt_obj_focus_change_display(&chg);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
         }
-        else if(GT_KEY_PREV == indev->data.keypad.key){
-            gt_obj_prev_focus_change(indev->data.keypad.obj_target);
-            _indev_params.param.keypad_key = GT_KEY_PREV;
-            gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        else if (GT_KEY_PREV == indev->data.keypad.key) {
+            gt_obj_change_st chg = gt_obj_prev_focus_change(indev->data.keypad.obj_origin);
+            gt_obj_focus_change_display(&chg);
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
         }
-        else{
-            _indev_params.param.keypad_key = indev->data.keypad.key;
-            gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_KEY, &_indev_params);
-            if (GT_KEY_ENTER == indev->data.keypad.key &&
-                false == gt_obj_is_untouchability(indev->data.keypad.obj_target)){
-                gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_PRESSED, &_indev_params);
+#endif
+        else {
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+_key_pressed:
+#endif
+#if GT_USE_LAYER_TOP
+            if(GT_KEY_ESC == indev->data.keypad.key &&
+                (gt_obj_is_child(indev->data.keypad.obj_origin, layer_top) || indev->data.keypad.obj_origin == layer_top)
+            ){
+                _gt_disp_hided_layer_top_widgets(layer_top);
+                return ;
+            }
+            if (_kp_is_global_key_value(indev->data.keypad.key) && gt_global_get_event_count()) {
+                _gt_global_core_indev_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY, &_indev_params);
+            }
+#endif
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY, &_indev_params);
+
+            if (GT_KEY_ENTER == indev->data.keypad.key) {
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+                gt_obj_change_st chg;
+                chg.dst = NULL;
+#else
+                gt_obj_change_st chg = gt_obj_into_focus_change(indev->data.keypad.obj_origin);
+#endif
+                if(!chg.dst && false == gt_obj_is_untouchability(indev->data.keypad.obj_origin)) {
+                    gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_PRESSED, &_indev_params);
             }
         }
+#if !GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+            if (GT_KEY_ESC == indev->data.keypad.key) {
+                gt_obj_out_focus_change(indev->data.keypad.obj_origin);
+            }
+#endif
+        }
 #if GT_INDEV_KEYPAD_LOG
-        GT_LOG_A(GT_LOG_TAG_TP, "keypad key: %#X count_keydown: %d obj type: %d",
-                    indev->data.keypad.key, indev->data.keypad.count_keydown, indev->data.keypad.obj_target->class->type);
+        GT_LOG_A(GT_LOG_TAG_TP, "keypad key: %#X, state: %d obj type: %d",
+                    indev->data.keypad.key, indev->state, gt_obj_class_get_type(indev->data.keypad.obj_origin));
 #endif
         return ;
     }
     // 长按
-    indev->data.keypad.count_keydown++;
-    if(indev->data.keypad.count_keydown >= (GT_CFG_DEFAULT_POINT_LONG_PRESS_TIMERS / GT_TASK_PERIOD_TIME_EVENT)){
-        if(GT_KEY_NEXT == indev->data.keypad.key){
-            gt_obj_next_focus_change(indev->data.keypad.obj_target);
-            _indev_params.param.keypad_key = GT_KEY_NEXT;
-            gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
-        }
-        else if(GT_KEY_PREV == indev->data.keypad.key){
-            gt_obj_prev_focus_change(indev->data.keypad.obj_target);
-            _indev_params.param.keypad_key = GT_KEY_PREV;
-            gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
-        }
-        else{
+    if (_is_pressing_handler_after_long_pressed(indev)) {
+        if (_is_pressing_timeout(indev)) {
+            indev->timestamp_pressing = gt_tick_get();
             _indev_params.param.keypad_key = indev->data.keypad.key;
-            gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_KEY, &_indev_params);
-            if(0 == indev->data.keypad.count_keydown % (GT_CFG_DEFAULT_POINT_LONG_PRESS_TIMERS / GT_TASK_PERIOD_TIME_EVENT)){
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+            if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_RIGHT == indev->data.keypad.key){
+                gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_RIGHT);
+                if(!chg.dst){ goto _key_pressing; }
+                gt_obj_focus_change_display(&chg);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            }
+            else if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_LEFT == indev->data.keypad.key){
+                gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_LEFT);
+                if(!chg.dst){ goto _key_pressing; }
+                gt_obj_focus_change_display(&chg);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            }
+            else if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_DOWN == indev->data.keypad.key){
+                gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_DOWN);
+                if(!chg.dst){ goto _key_pressing; }
+                gt_obj_focus_change_display(&chg);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            }
+            else if(!_IS_KEYPAD_LOCKED(indev) && GT_KEY_UP == indev->data.keypad.key){
+                gt_obj_change_st chg = gt_obj_focus_change(indev->data.keypad.obj_origin, GT_FOCUS_DIR_UP);
+                if(!chg.dst){ goto _key_pressing; }
+                gt_obj_focus_change_display(&chg);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+            }
+            else if (!_IS_KEYPAD_LOCKED(indev) && GT_KEY_ENTER == indev->data.keypad.key
+                && scr != indev->data.keypad.obj_origin
+#if GT_USE_LAYER_TOP
+                && layer_top != indev->data.keypad.obj_origin
+#endif
+            ){
+                _SET_KEYPAD_LOCK(indev, true);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY, &_indev_params);
+                gt_disp_invalid_area(indev->data.keypad.obj_origin);
+            }
+            else if (_IS_KEYPAD_LOCKED(indev) && GT_KEY_ESC == indev->data.keypad.key){
+                _SET_KEYPAD_LOCK(indev, false);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+                gt_disp_invalid_area(indev->data.keypad.obj_origin);
+            }
+#else
+        if(GT_KEY_NEXT == indev->data.keypad.key){
+                gt_obj_change_st chg = gt_obj_next_focus_change(indev->data.keypad.obj_origin);
+                gt_obj_focus_change_display(&chg);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        }
+            else if (GT_KEY_PREV == indev->data.keypad.key) {
+                gt_obj_change_st chg = gt_obj_prev_focus_change(indev->data.keypad.obj_origin);
+                gt_obj_focus_change_display(&chg);
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_FOCUSED, &_indev_params);
+        }
+#endif
+            else {
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+_key_pressing:
+#endif
+
+#if GT_USE_LAYER_TOP
+                if (_kp_is_global_key_value(indev->data.keypad.key) && gt_global_get_event_count()) {
+                    _gt_global_core_indev_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY_PRESSING, &_indev_params);
+                }
+#endif
+                gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY_PRESSING, &_indev_params);
+
                 if (GT_KEY_ENTER == indev->data.keypad.key &&
-                    false == gt_obj_is_untouchability(indev->data.keypad.obj_target)){
-                    gt_event_send(indev->data.keypad.obj_target, GT_EVENT_TYPE_INPUT_PRESSING, &_indev_params);
+                    false == gt_obj_is_untouchability(indev->data.keypad.obj_origin)) {
+                    gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_PRESSING, &_indev_params);
                 }
             }
         }
 #if GT_INDEV_KEYPAD_LOG
-        GT_LOG_A(GT_LOG_TAG_TP, "long key: %#X count_keydown: %d", indev->data.keypad.key, indev->data.keypad.count_keydown);
+        GT_LOG_A(GT_LOG_TAG_TP, "pressing key: %#X", indev->data.keypad.key);
+#endif
+    }
+    else if (_is_long_pressed_timeout(indev)) {
+        indev->timestamp_long_pressed = gt_tick_get();
+        indev->timestamp_pressing = indev->timestamp_long_pressed;  /** skip pressing time to toggle */
+
+        _indev_params.param.keypad_key = indev->data.keypad.key;
+#if GT_USE_LAYER_TOP
+        if (_kp_is_global_key_value(indev->data.keypad.key) && gt_global_get_event_count()) {
+            _gt_global_core_indev_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY_LONG_PRESSED, &_indev_params);
+        }
+#endif
+        gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_KEY_LONG_PRESSED, &_indev_params);
+
+        if (GT_KEY_ENTER == indev->data.keypad.key &&
+            false == gt_obj_is_untouchability(indev->data.keypad.obj_origin)) {
+            gt_event_send(indev->data.keypad.obj_origin, GT_EVENT_TYPE_INPUT_LONG_PRESSED, &_indev_params);
+        }
+
+#if GT_INDEV_KEYPAD_LOG
+        GT_LOG_A(GT_LOG_TAG_TP, "long key: %#X", indev->data.keypad.key);
 #endif
     }
 }
@@ -733,6 +1180,31 @@ void gt_indev_handler(struct _gt_timer_s * timer)
     }
 }
 
+#if GT_USE_UD_LR_TO_CONTROL_FOCUS_EN
+void gt_indev_release_focus_lock(void)
+{
+    gt_indev_st * indev;
+    uint8_t i, cnt_indev;
+
+    if (false == gt_indev_is_enabled()) {
+        return;
+    }
+
+    cnt_indev = gt_indev_get_dev_count();
+    for(i=0; i<cnt_indev; i++){
+        indev = gt_indev_get_dev_by_idx(i);
+        switch(indev->drv->type){
+            case GT_INDEV_TYPE_KEYPAD:
+                _SET_KEYPAD_LOCK(indev, false);
+                break;
+            default:
+                break;
+        }
+    }
+}
+#endif
+
+
 void gt_indev_set_enabled(bool enabled)
 {
     _indev_params.enabled = enabled;
@@ -741,6 +1213,29 @@ void gt_indev_set_enabled(bool enabled)
 bool gt_indev_is_enabled(void)
 {
     return _indev_params.enabled;
+}
+
+gt_res_t _gt_indev_reset_status(void)
+{
+    gt_indev_st * indev = NULL;
+    uint8_t i, cnt_indev;
+    union data_union * data_p = NULL;
+
+    if (false == gt_indev_is_enabled()) {
+        return GT_RES_INV;
+    }
+
+    cnt_indev = gt_indev_get_dev_count();
+    for (i = 0; i < cnt_indev; i++) {
+        indev = gt_indev_get_dev_by_idx(i);
+        union data_union * data_p = &indev->data;
+        if (indev->scroll_throw_anim) {
+            gt_anim_del_by(indev->scroll_throw_anim);
+        }
+        gt_memset(data_p, 0, sizeof(union data_union));
+        indev->state = GT_INDEV_STATE_INVALID;
+    }
+    return GT_RES_OK;
 }
 
 bool _gt_indev_remove_want_delate_target(gt_obj_st * target)
@@ -757,9 +1252,48 @@ bool _gt_indev_remove_want_delate_target(gt_obj_st * target)
             continue;
         }
         point_p->obj_target = NULL;
+        point_p->obj_scroll = NULL;
         ret = true;
     }
     return ret;
 }
+
+#if GT_INDEV_SIMULATE_POINTER
+void gt_indev_simulate_handler(gt_indev_state_et state, gt_size_t x, gt_size_t y)
+{
+    gt_indev_st * indev = gt_hal_indev_get_simulate_drv();
+    if (false == gt_indev_is_enabled()) {
+        return;
+    }
+    struct _point * point_p = &indev->data.point;
+
+    /* call user hard interface */
+    if (GT_INDEV_STATE_INVALID == state) {
+        return;
+    }
+
+    if (x > gt_disp_get_res_hor(NULL) ||
+        y > gt_disp_get_res_ver(NULL)) {
+        // GT_LOGW(GT_LOG_TAG_TP, "point out of range: x:%d, y:%d", x, y);
+        return;
+    }
+
+    /* process point data */
+    indev->state = state;
+
+    _indev_params.param.point.x = x;
+    _indev_params.param.point.y = y;
+    _gt_indev_point_set_value(&point_p->newly, x, y);
+
+    /* have one touch event */
+    if (GT_INDEV_STATE_RELEASED == indev->state) {
+        _indev_released_handle(indev);
+    } else {
+        _indev_pressed_handle(indev);
+    }
+
+    _gt_indev_point_set_value(&point_p->last, point_p->newly.x, point_p->newly.y);
+}
+#endif
 
 /* end ------------------------------------------------------------------*/

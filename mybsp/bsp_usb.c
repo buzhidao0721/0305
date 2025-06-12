@@ -109,25 +109,26 @@ void usb_cdc_test(void)
 
     if(data_len > 0 || send_zero_packet == 1)
     {
-      /* bulk transfer is complete when the endpoint does one of the following
-         1 has transferred exactly the amount of data expected
-         2 transfers a packet with a payload size less than wMaxPacketSize or transfers a zero-length packet
-      */
-      if(data_len > 0)
-        send_zero_packet = 1;
+        /* bulk transfer is complete when the endpoint does one of the following
+            1 has transferred exactly the amount of data expected
+            2 transfers a packet with a payload size less than wMaxPacketSize or transfers a zero-length packet
+        */
+        if(data_len > 0)
+            send_zero_packet = 1;
 
-      if(data_len == 0)
-        send_zero_packet = 0;
+        if(data_len == 0)
+            send_zero_packet = 0;
 
-      timeout = 5000000;
-      do
-      {
-        /* send data to host */
-        if(usb_vcp_send_data(&usb_core_dev, usb_buffer, data_len) == SUCCESS)
+        timeout = 5000000;
+        do
         {
-          break;
+            /* send data to host */
+            if(usb_vcp_send_data(&usb_core_dev, usb_buffer, data_len) == SUCCESS)
+            {
+                break;
+            }
         }
-      }while(timeout --);
+        while(timeout --);
     }
 }
 
@@ -150,7 +151,7 @@ void USBFS_L_CAN1_RX0_IRQHandler(void)
   usbd_irq_handler(&usb_core_dev);
 }
 
-#define USB_PRINT_BUFFER_SIZE 256
+#define USB_PRINT_BUFFER_SIZE 512
 
 void usb_print(const char *format, ...)
 {
@@ -158,18 +159,45 @@ void usb_print(const char *format, ...)
     va_list args;
     int length;
 
-    // ¸ñÊ½»¯×Ö·û´®
+    // ï¿½ï¿½Ê½ï¿½ï¿½ï¿½Ö·ï¿½ï¿½ï¿½
     va_start(args, format);
     length = vsnprintf(buffer, USB_PRINT_BUFFER_SIZE, format, args);
     va_end(args);
 
-    // È·±£×Ö·û´®²»»á³¬³ö»º³åÇø
+    // È·ï¿½ï¿½ï¿½Ö·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á³¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     if (length > USB_PRINT_BUFFER_SIZE - 1) {
         length = USB_PRINT_BUFFER_SIZE - 1;
     }
 
-     // Í¨¹ý USB CDC ·¢ËÍÊý¾Ý
+     // Í¨ï¿½ï¿½ USB CDC ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	 usb_vcp_send_data(&usb_core_dev, (uint8_t *)buffer, length);
+}
+
+
+void usb_input(const char *format, ...)
+{
+    char buffer[USB_PRINT_BUFFER_SIZE];
+    va_list args;
+    int length;
+    float received_number;
+
+    length = usb_vcp_receive_data(&usb_core_dev, (uint8_t *)buffer, USB_PRINT_BUFFER_SIZE - 1);
+
+    if(length > 0){
+        if(length < USB_PRINT_BUFFER_SIZE)
+            buffer[length] = '\0';
+        else
+            buffer[USB_PRINT_BUFFER_SIZE - 1] = '\0';
+        char reversed_buffer[USB_PRINT_BUFFER_SIZE];
+        for (int i = 0;i<length; i++)
+            reversed_buffer[i] = buffer[length -1 -i];
+        reversed_buffer[length] = '\0';
+        received_number = atof(reversed_buffer);
+        //usb_print("received data:%.2f\n",received_number);
+    }
+    else{
+        //usb_print("Failed to receive data\n");
+    }
 }
 
 
@@ -182,8 +210,8 @@ void usb_hardware_connect_init(void)
 	  
 	gpio_init_struct.gpio_pins = GPIO_PINS_14;
 	gpio_init_struct.gpio_mode = GPIO_MODE_INPUT;
-	gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
-	gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+	gpio_init_struct.gpio_pull = GPIO_PULL_DOWN;
+	// gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 	gpio_init(GPIOA, &gpio_init_struct);
 }
 
@@ -195,33 +223,54 @@ typedef enum usb_hard_connect_state{
 
 usb_hard_connect_state read_usb_state(void)
 {
-   if(gpio_input_data_bit_read(GPIOA,GPIO_PINS_14))
-   {
-     return usb_hard_connect;
+    if(gpio_input_data_bit_read(GPIOA,GPIO_PINS_14))
+    {
+        return usb_hard_connect;
 	   
-   }else{
-	   
-     return usb_hard_disconnect;
-   }
+    }else{
+        return usb_hard_disconnect;
+    }
 }
 
 static uint8_t usb_states_flag;
 
-void usb_config_process(void)
+void usb_config_process_history(void)
 {
 	static uint32_t count;
 	
-	
 	if( usb_hard_connect == read_usb_state())
 	{	
-       if(usb_states_flag == 0)
-	   {
-         write_history_to_fatfs(); //Ð´ÀúÊ·¼ÇÂ¼ÖÁÎÄ¼þÏµÍ³ 					   
-	     usb_msc_cdc_config();	        
-		 usb_states_flag = 1;
-	   }
-      	   
-	}else{
+        if(usb_states_flag == 0)
+	    {
+            write_history_to_fatfs(); 
+            usb_msc_cdc_config();
+            usb_states_flag = 1;
+	    }   
+	}
+  else{
+        if(usb_states_flag ==1)
+        {
+            usb_dis_connect();
+            usb_states_flag =0;	 
+        }	  
+	}
+}
+
+
+void usb_config_process_bootload(void)
+{
+	static uint32_t count;
+	if((usb_hard_connect == read_usb_state()) && (at32_power_button_state() == true))
+	{	
+        if(usb_states_flag == 0)
+	    {
+            app_jump_to_bootloader();
+            //write_history_to_fatfs(); //Ð´ï¿½ï¿½Ê·ï¿½ï¿½Â¼ï¿½ï¿½ï¿½Ä¼ï¿½ÏµÍ³
+            usb_msc_cdc_config();
+            usb_states_flag = 1;
+	    }   
+	}
+    else{
 		if(usb_states_flag ==1)
 		{
 		  usb_dis_connect();
@@ -229,6 +278,7 @@ void usb_config_process(void)
 		}	  
 	}
 }
+
 
 
 

@@ -4,7 +4,7 @@
 .\objects\msc_bot_scsi.o: ..\usb\usb_class\usb_conf.h
 .\objects\msc_bot_scsi.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\msc_bot_scsi.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\msc_bot_scsi.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\msc_bot_scsi.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\msc_bot_scsi.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\msc_bot_scsi.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\msc_bot_scsi.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h
@@ -38,6 +38,6 @@
 .\objects\msc_bot_scsi.o: .\libraries\drivers\inc\at32f403a_407_misc.h
 .\objects\msc_bot_scsi.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\msc_bot_scsi.o: .\libraries\drivers\inc\at32f403a_407_emac.h
-.\objects\msc_bot_scsi.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\msc_bot_scsi.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\msc_bot_scsi.o: ..\usb\usb_drivers\inc\usbd_core.h
 .\objects\msc_bot_scsi.o: ..\usb\usb_class\msc_diskio.h

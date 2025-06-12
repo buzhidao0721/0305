@@ -68,7 +68,6 @@
 .\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_clock.h
 .\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_wordart.h
 .\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_view_pager.h
-.\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_gif.h
 .\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_roller.h
 .\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_dialog.h
 .\objects\activity_maintenance1_5.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_chat.h
@@ -116,6 +115,7 @@
 .\objects\activity_maintenance1_5.o: .\APP\protocol.h
 .\objects\activity_maintenance1_5.o: .\APP\audio_manage.h
 .\objects\activity_maintenance1_5.o: .\APP\infusion.h
+.\objects\activity_maintenance1_5.o: ..\mybsp\bsp_usb.h
 .\objects\activity_maintenance1_5.o: .\APP\alarm.h
 .\objects\activity_maintenance1_5.o: .\APP\rtc.h
 .\objects\activity_maintenance1_5.o: .\APP\motor_manage.h

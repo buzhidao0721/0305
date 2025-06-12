@@ -68,7 +68,6 @@
 .\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_clock.h
 .\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_wordart.h
 .\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_view_pager.h
-.\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_gif.h
 .\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_roller.h
 .\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_dialog.h
 .\objects\dialog1.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_chat.h
@@ -116,6 +115,7 @@
 .\objects\dialog1.o: .\APP\protocol.h
 .\objects\dialog1.o: .\APP\audio_manage.h
 .\objects\dialog1.o: .\APP\infusion.h
+.\objects\dialog1.o: ..\mybsp\bsp_usb.h
 .\objects\dialog1.o: .\APP\alarm.h
 .\objects\dialog1.o: .\APP\rtc.h
 .\objects\dialog1.o: .\APP\motor_manage.h

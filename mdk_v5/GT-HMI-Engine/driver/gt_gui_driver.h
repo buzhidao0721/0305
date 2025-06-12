@@ -18,19 +18,25 @@ int GT_Font_Init(void);
 /*------------------------------------------------------------------  Separation  -----------------------------------------------------------------*/
 
 #define GT_FAMILY_GBK_16_ST 9
-#define GT_FAMILY_GBK_20_ST 10
-#define GT_FAMILY_GBK_24_HT 20
-#define GT_FAMILY_ASCII_8x16 30
-#define GT_FAMILY_ASCII_12x24 33
+#define GT_FAMILY_GBK_24_ST 11
+#define GT_FAMILY_GBK_32_ST 12
+#define GT_FAMILY_ASCII_16x16_A 39
+#define GT_FAMILY_ASCII_24x24_A 41
+#define GT_FAMILY_ASCII_32x32_A 43
 #define GT_FAMILY_Latin_8x16 50
+#define GT_FAMILY_Latin_12x24_T 53
+#define GT_FAMILY_Latin_16x32 54
 
 typedef enum {
 	gt_family_gbk_16_st = GT_FAMILY_GBK_16_ST, // 中文宋体
-	gt_family_gbk_20_st = GT_FAMILY_GBK_20_ST, // 中文宋体
-	gt_family_gbk_24_ht = GT_FAMILY_GBK_24_HT, // 中文黑体
-	gt_family_ascii_8x16 = GT_FAMILY_ASCII_8x16, // 英文标准
-	gt_family_ascii_12x24 = GT_FAMILY_ASCII_12x24, // 英文标准
+	gt_family_gbk_24_st = GT_FAMILY_GBK_24_ST, // 中文宋体
+	gt_family_gbk_32_st = GT_FAMILY_GBK_32_ST, // 中文宋体
+	gt_family_ascii_16x16_a = GT_FAMILY_ASCII_16x16_A, // 英文圆角
+	gt_family_ascii_24x24_a = GT_FAMILY_ASCII_24x24_A, // 英文圆角
+	gt_family_ascii_32x32_a = GT_FAMILY_ASCII_32x32_A, // 英文圆角
 	gt_family_latin_8x16 = GT_FAMILY_Latin_8x16, // 拉丁文标准
+	gt_family_latin_12x24_t = GT_FAMILY_Latin_12x24_T, // 拉丁文线性
+	gt_family_latin_16x32 = GT_FAMILY_Latin_16x32, // 拉丁文线性
 }font_option_et;
 
 typedef struct gt_font_func_s
@@ -76,12 +82,18 @@ int GT_GetLatin(unsigned long fontcode, unsigned int font_option, unsigned char*
  * @param  fontcode	Unicode编码
  * @retval int  转换后编码
  */
+#ifndef UNICODETOGBK
+	#define UNICODETOGBK	1
+#endif
 unsigned int UnicodeToGBK(unsigned int fontcode);
 /**
  * @brief  GBK转Unicode
  * @param  fontcode	GBK编码
  * @retval int  转换后编码
  */
+#ifndef GBKTOUNICODE
+	#define GBKTOUNICODE	1
+#endif
 unsigned int GBKToUnicode(unsigned int fontcode);
 /**
 * @brief 得到文字的宽度

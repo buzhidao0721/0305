@@ -108,7 +108,7 @@ static inline int32_t _gt_anim_calc_path_by_bezier(const struct gt_anim_s * anim
         .t = gt_map(anim->time_act, 0, anim->time, 0, _GT_ANIM_PATH_RESOLUTION),
         .p0 = p0, .p1 = p1, .p2 = p2, .p3 = p3
     };
-    int32_t step = gt_bezier3(&bezier);
+    int32_t step = gt_math_calc_bezier(&bezier);
 
     int32_t value = (anim->value_end - anim->value_start) * step;
     value >>= GT_MATH_BEZIER_VAL_SHIFT;
@@ -175,7 +175,7 @@ static int32_t _gt_anim_path_bounce(const struct gt_anim_s * anim) {
         .p2 = 500,
         .p3 = 0
     };
-    int32_t step = gt_bezier3(&bezier);
+    int32_t step = gt_math_calc_bezier(&bezier);
 
     int32_t value = step * diff;
     value >>= GT_MATH_BEZIER_VAL_SHIFT;
@@ -232,7 +232,6 @@ static void _gt_anim_task_handler(struct _gt_timer_s * timer)
     }
 
     int32_t    new_value    = 0;
-    uint32_t   time_gone    = gt_tick_elapse(_time_last_run);
     gt_anim_st * ptr        = NULL;
     gt_anim_st * backup_ptr = NULL;
 
@@ -263,14 +262,14 @@ refresh_lb:
             ptr->start_cb(ptr);
         }
 
-        ptr->time_act += time_gone;
+        ptr->time_act += gt_tick_elapse(_time_last_run);    // time has gone
         if (ptr->time_act < 0) {
             continue;
         }
         if (ptr->time_act > ptr->time) {
             ptr->time_act = ptr->time;
         }
-        new_value = ptr->_path_cb(ptr);
+        new_value = ptr->_path_cb ? ptr->_path_cb(ptr) : ptr->value_end;
         if (new_value != ptr->value_current) {
             ptr->value_current = new_value;
             if (ptr->exec_cb) {
@@ -294,7 +293,14 @@ refresh_lb:
     _time_last_run = gt_tick_get();
 }
 
-static void _default_exec_cb(void * obj, int32_t value) {
+GT_ATTRIBUTE_RAM_TEXT static void
+_default_null_exec_cb(void * obj, int32_t value) {
+    GT_UNUSED(obj);
+    GT_UNUSED(value);
+}
+
+GT_ATTRIBUTE_RAM_TEXT static void
+_default_exec_cb(void * obj, int32_t value) {
     gt_anim_st * anim = _gt_anim_get_act();
     gt_point_st * point = (gt_point_st * )gt_anim_get_data();
 
@@ -368,8 +374,9 @@ void gt_anim_init(gt_anim_st * anim)
     anim->time_act = 0;
     anim->value_start = 0;
     anim->value_end = 100;
-    anim->_path_cb = _gt_anim_path_linear;
     anim->data = NULL;
+    anim->_path_cb = _gt_anim_path_linear;
+    anim->exec_cb = _default_null_exec_cb;
 }
 
 gt_anim_st * gt_anim_start(const gt_anim_st * anim)
@@ -410,9 +417,17 @@ gt_anim_st * gt_anim_start(const gt_anim_st * anim)
     return new_obj;
 }
 
+void gt_anim_stop(gt_anim_st * const anim)
+{
+    if (!anim) { return ; }
+    anim->paused = true;
+}
+
 void gt_anim_restart(gt_anim_st * anim)
 {
     if (!anim) { return ; }
+    if (anim->paused) { anim->paused = false; }
+    anim->time_act = 0;
     anim->tick_create = gt_tick_get();
 }
 
@@ -429,6 +444,7 @@ bool gt_anim_del(void const * const target, gt_anim_exec_cb_t exec_cb)
     _gt_list_for_each_entry_safe(ptr, backup_ptr, &_GT_GC_GET_ROOT(_gt_anim_ll), gt_anim_st, list) {
         if ((ptr->tar == target || NULL == ptr->tar) && (ptr->exec_cb == exec_cb || NULL == ptr->exec_cb)) {
             if (ptr->deleted_cb) { ptr->deleted_cb(ptr); }
+            ptr->exec_cb = NULL;
             _gt_anim_free_task(ptr);
             ret = true;
         }
@@ -442,7 +458,9 @@ bool gt_anim_del_by(gt_anim_st * anim)
     bool ret = false;
     gt_anim_st * ptr        = NULL;
     gt_anim_st * backup_ptr = NULL;
-
+    if (NULL == anim) {
+        return ret;
+    }
     if (_gt_gc_is_ll_empty(&_GT_GC_GET_ROOT(_gt_anim_ll))) {
         return ret;
     }
@@ -481,6 +499,29 @@ void gt_anim_del_all(void)
     }
 }
 
+bool gt_anim_del_safe_by(void * target)
+{
+    bool ret = false;
+    gt_anim_st * ptr        = NULL;
+
+    if (_gt_gc_is_ll_empty(&_GT_GC_GET_ROOT(_gt_anim_ll))) {
+        return ret;
+    }
+
+    _gt_list_for_each_entry(ptr, &_GT_GC_GET_ROOT(_gt_anim_ll), gt_anim_st, list) {
+        if (ptr->tar != target) {
+            continue;
+        }
+        ptr->exec_cb = NULL;
+        ptr->start_cb = NULL;
+        ptr->ready_cb = NULL;
+        ptr->deleted_cb = NULL;
+        ptr->repeat_count = 0;
+        ret = true;
+    }
+    return ret;
+}
+
 void gt_anim_set_path_type(gt_anim_st * anim, gt_anim_path_type_em type)
 {
     switch(type) {
@@ -506,6 +547,7 @@ void gt_anim_set_path_type(gt_anim_st * anim, gt_anim_path_type_em type)
         }
         case GT_ANIM_PATH_TYPE_STEP: {
             anim->_path_cb = _gt_anim_path_step;
+            break;
         }
         case GT_ANIM_PATH_TYPE_LINEAR:
         default: {

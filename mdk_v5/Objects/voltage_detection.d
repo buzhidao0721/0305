@@ -1,6 +1,6 @@
 .\objects\voltage_detection.o: ..\mybsp\voltage_detection.c
 .\objects\voltage_detection.o: ..\mybsp\voltage_detection.h
-.\objects\voltage_detection.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\voltage_detection.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\voltage_detection.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\voltage_detection.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
 .\objects\voltage_detection.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
@@ -36,6 +36,6 @@
 .\objects\voltage_detection.o: .\libraries\drivers\inc\at32f403a_407_misc.h
 .\objects\voltage_detection.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\voltage_detection.o: .\libraries\drivers\inc\at32f403a_407_emac.h
-.\objects\voltage_detection.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\voltage_detection.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\voltage_detection.o: .\APP\battery_manage.h
-.\objects\voltage_detection.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+.\objects\voltage_detection.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h

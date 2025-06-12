@@ -16,10 +16,12 @@ int alarmflag;
 
 
 
-static _Bool ASoundFlag=FALSE;    //报警警音标志 TRUE:静音 FALSE：报警响起
+
+extern _Bool ASoundFlag;    //报警警音标志 TRUE:静音 FALSE：报警响起
 static int ASoundTime=120;       //120秒 静音2分时间
 int neardone=0;
 _Bool NewALARMFLAG=FALSE;   /*新报警标志*/
+
 
 Alarm_Data alarm_data = {0};
 
@@ -691,6 +693,8 @@ _Bool GetLockFlag()
 {
 	return LockTimeFlag;
 }
+
+
 
 _Bool GetLockNewAFlag()
 {

@@ -1,11 +1,11 @@
 .\objects\diskio.o: ..\middlewares\fatfs\diskio.c
 .\objects\diskio.o: ..\middlewares\fatfs\ff.h
 .\objects\diskio.o: ..\middlewares\fatfs\ffconf.h
-.\objects\diskio.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\diskio.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\diskio.o: ..\middlewares\fatfs\diskio.h
 .\objects\diskio.o: .\BSP\bsp_qspi_flash.h
 .\objects\diskio.o: .\BSP\at32f403a_407_board.h
-.\objects\diskio.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\diskio.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\diskio.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\diskio.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
 .\objects\diskio.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
@@ -42,5 +42,5 @@
 .\objects\diskio.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\diskio.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\diskio.o: .\APP\define.h
-.\objects\diskio.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+.\objects\diskio.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
 .\objects\diskio.o: ..\mybsp\my_flash.h

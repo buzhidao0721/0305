@@ -1,0 +1,82 @@
+diff --git a/mdk_v5/GT-HMI-Engine/src/core/gt_style.c b/mdk_v5/GT-HMI-Engine/src/core/gt_style.c
+index 610f552..de7d1b4 100644
+--- a/mdk_v5/GT-HMI-Engine/src/core/gt_style.c
++++ b/mdk_v5/GT-HMI-Engine/src/core/gt_style.c
+@@ -456,17 +456,17 @@ bool gt_obj_get_inside(gt_obj_st * obj)
+     return obj->inside;
+ }
+ 
+-void gt_obj_set_septal_line(gt_obj_st * obj, bool enabled)
+-{
+-    GT_CHECK_BACK(obj);
+-    obj->septal_line_y = enabled;
+-}
+-
+-bool gt_obj_get_septal_line(gt_obj_st * obj)
+-{
+-    GT_CHECK_BACK_VAL(obj, false);
+-    return obj->septal_line_y;
+-}
++// void gt_obj_set_septal_line(gt_obj_st * obj, bool enabled)
++// {
++//     GT_CHECK_BACK(obj);
++//     obj->septal_line_y = enabled;
++// }
++
++// bool gt_obj_get_septal_line(gt_obj_st * obj)
++// {
++//     GT_CHECK_BACK_VAL(obj, false);
++//     return obj->septal_line_y;
++// }
+ 
+ void gt_obj_set_mask_effect(gt_obj_st * obj, bool is_keep_alive)
+ {
+@@ -507,13 +507,13 @@ gt_obj_trigger_mode_et gt_obj_get_trigger_mode(gt_obj_st * obj)
+ void gt_obj_set_virtual(gt_obj_st * obj, bool is_virtual)
+ {
+     GT_CHECK_BACK(obj);
+-    obj->virtual = is_virtual;
++    obj->virtuality = is_virtual;
+ }
+ 
+ bool gt_obj_get_virtual(gt_obj_st * obj)
+ {
+     GT_CHECK_BACK_VAL(obj, false);
+-    return obj->virtual;
++    return obj->virtuality;
+ }
+ 
+ void gt_obj_set_scroll_dir(gt_obj_st * obj, gt_scroll_dir_et dir)
+@@ -592,7 +592,7 @@ bool _gt_obj_is_ignore_calc_max_area(gt_obj_st * obj)
+     if (NULL == obj) { return true; }
+     if (obj->inside) { return true; }
+     if (obj->overflow) { return true; }
+-    if (obj->virtual) { return true; }
++    if (obj->virtuality) { return true; }
+ 
+     return false;
+ }
+diff --git a/mdk_v5/GT-HMI-Engine/src/core/gt_style.h b/mdk_v5/GT-HMI-Engine/src/core/gt_style.h
+index ab77057..b3ce1aa 100644
+--- a/mdk_v5/GT-HMI-Engine/src/core/gt_style.h
++++ b/mdk_v5/GT-HMI-Engine/src/core/gt_style.h
+@@ -140,8 +140,8 @@ bool gt_obj_get_inside(gt_obj_st * obj);
+  * @param obj
+  * @param enabled true: enabled, false: disabled
+  */
+-void gt_obj_set_septal_line(gt_obj_st * obj, bool enabled);
+-bool gt_obj_get_septal_line(gt_obj_st * obj);
++// void gt_obj_set_septal_line(gt_obj_st * obj, bool enabled);
++// bool gt_obj_get_septal_line(gt_obj_st * obj);
+ 
+ void gt_obj_set_mask_effect(gt_obj_st * obj, bool is_keep_alive);
+ bool gt_obj_get_mask_effect(gt_obj_st * obj);
+@@ -256,7 +256,7 @@ bool gt_obj_is_untouchability(gt_obj_st * obj);
+  * @brief Reduce the object background area
+  *
+  * @param obj
+- * @param reduce REDUCE_DEFAULT [default]: 2
++ * @param reduce FOCUS_W_DEFAULT [default]: 2
+  */
+ void gt_obj_set_reduce(gt_obj_st * obj, uint8_t reduce);
+ 

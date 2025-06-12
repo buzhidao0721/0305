@@ -69,7 +69,7 @@ extern "C" {
 #endif
 
 /* user: Timer task handler timer [ms] */
-#define GT_TASK_PERIOD_TIME_INDEV   10
+#define GT_TASK_PERIOD_TIME_INDEV   20
 #define GT_TASK_PERIOD_TIME_EVENT   10
 #define GT_TASK_PERIOD_TIME_ANIM    10
 #define GT_TASK_PERIOD_TIME_REFR    10
@@ -97,7 +97,7 @@ extern "C" {
 #if GT_MEM_CUSTOM
     #define GT_MEM_CUSTOM_INCLUDE   "../others/gt_tlsf.h"
 
-    #define GT_MEM_SIZE             (24 * 1024U)    //Byte
+    #define GT_MEM_SIZE             (30 * 1024U)    //Byte
 
     #define gt_tlsf_assert(_expr)   ( (void)0 )
 #else
@@ -117,6 +117,13 @@ extern "C" {
     #define GT_ATTRIBUTE_LARGE_RAM_ARRAY
 #endif
 
+#ifndef GT_ATTRIBUTE_RAM_DATA
+    #define GT_ATTRIBUTE_RAM_DATA   GT_ATTRIBUTE_LARGE_RAM_ARRAY
+#endif
+
+#ifndef GT_ATTRIBUTE_RAM_TEXT
+    #define GT_ATTRIBUTE_RAM_TEXT
+#endif
 
 /* ui default style */
 #define GT_STYLE_UI_SIMPLE     0
@@ -149,7 +156,7 @@ extern "C" {
      *      [default: 1] 0: only GT_SCR_ANIM_TYPE_NONE can be used.
      * @ref gt_scr_anim_type_et
      */
-    #define GT_USE_SCREEN_ANIM  01
+    #define GT_USE_SCREEN_ANIM  0
 #endif
 
 #ifndef GT_USE_EXTRA_FULL_IMG_BUFFER
@@ -161,6 +168,17 @@ extern "C" {
      * @see ./src/extra/gt_extra.c -> gt_gc_set_full_img_buffer()
      */
     #define GT_USE_EXTRA_FULL_IMG_BUFFER    0
+#endif
+
+
+#ifndef GT_USE_WIDGET_LAYOUT
+    /**
+     * @brief Set the widget layout function:
+     *      0: no layout function, improve performance
+     *      1: layout function
+     * [Default: 1]
+     */
+    #define GT_USE_WIDGET_LAYOUT        0
 #endif
 
 /* default font style and size */
@@ -221,11 +239,11 @@ extern "C" {
 #define GT_USE_DISPLAY_PREF_IDLE        0
 
 /** @brief use lodepng */
-#define GT_USE_PNG              01
+#define GT_USE_PNG              0
 /** @brief use TJpgDec */
-#define GT_USE_SJPG             01
+#define GT_USE_SJPG             00
 /** @brief use gifDec */
-#define GT_USE_GIF              01
+#define GT_USE_GIF              00
 
 /**
  * @brief use examples demo

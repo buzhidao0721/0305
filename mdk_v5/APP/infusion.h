@@ -11,7 +11,7 @@
 #include "gt_hal_disp.h"
 #include "protocol.h"
 #include "audio_manage.h"
-
+#include "bsp_usb.h"
 
 #define BrandNameMaxSize 50
 #define DrugNameMaxSize 50
@@ -32,10 +32,10 @@
 #define CHANGE_QUANTITY           0xAA    /*预置量*/
 
 
-
+#define	  CYLINDER_MIN_ML	((100/infusion_data.Calibdata1)+0.35)
 #define   CYLINDER_ML    (100/infusion_data.Calibdata1)
-#define   CYLINDER_HIGH_ML    (100/infusion_data.Calibdata2)
-#define   CYLINDER_MAXHIGH_ML    (100/(infusion_data.Calibdata2+0.35))
+#define   CYLINDER_HIGH_ML    ((100/infusion_data.Calibdata2))
+#define   CYLINDER_MAXHIGH_ML    ((100/(infusion_data.Calibdata2)+0.35))
 
 #define   BUBBLE_uL(speed)     (speed/3600)  //当前速度下，每ms气泡体积（uL） 
 #define   BUBBLE_timeuL(speed)  (speed/12)  //单位检测时间下气泡体积（单位是微升）
@@ -59,9 +59,16 @@ extern Press_Data press_Data;
 /*精度校准*/
 typedef struct
 {
-	double Calibdata1;
-	double Calibdata2;
-	
+	char tubename[30];
+
+	double Calibdata1;		//第一次精度校准
+	double Calibdata2;		//第二次精度校准
+
+	double OldAutoCalibdata1;	//第一次旧自动精度校准
+	double OldAutoCalibdata2;	//第二次旧自动精度校准
+	double AutoCalibdata1;		//第一次自动精度校准
+	double AutoCalibdata2;		//第二次自动精度校准
+
 	int Pressure_AD0;
 	int Pressure_AD40;
 	int Pressure_AD70;
@@ -124,14 +131,12 @@ typedef struct
 	uint32_t UpPressure;  					//上压力
 	uint32_t DownPressure;					//下压力
 	uint32_t Motor_NowAngleNumber;  		//电机当前的角度值
-	uint32_t NowPhoto;  					// 
+	uint32_t OldPhoto;  					//输液管上次状态
 	uint32_t LeftknobStatus;				//左旋钮状态
 	uint32_t RightKnobStatus;				//右旋钮状态
 	NoBubble_State BubbleStatus;          	//气泡状态
 	uint8_t  batterystatus;					//电池状态
 	int		 voltagevalue;					//电压值
-	uint32_t Speed;							//转速
-	int electricity;						//电流
 }SensorPack;
 extern SensorPack sensorpack;
 
@@ -179,7 +184,7 @@ typedef struct
 {	
 	double Body;                    //体重    
     double Medicine;                //药量          
-    MedicineUint Med_Uint;            
+    MedicineUint Med_Uint;          
     double Liquid;   			    //液量 		
     double DoseSpeed;      		    //剂量速度
     DoseUint DS_Uint;               
@@ -196,12 +201,13 @@ typedef union
 
 typedef struct
 {
-		double Rate,S1Rate,S2Rate,S3Rate,S4Rate,S5Rate;      
-		double VTBI,S1VTBI,S2VTBI,S3VTBI,S4VTBI,S5VTBI;     
-		TIME Time,S1_Time,S2_Time,S3_Time,S4_Time,S5_Time;
-		double SequenVTBI;  
-		TIME Sequen_Time;
-		uint_fast32_t time_Second;
+	double Rate,S1Rate,S2Rate,S3Rate,S4Rate,S5Rate;      
+	double VTBI,S1VTBI,S2VTBI,S3VTBI,S4VTBI,S5VTBI;     
+	TIME Time,S1_Time,S2_Time,S3_Time,S4_Time,S5_Time;
+	double SequenVTBI;  
+	TIME Sequen_Time;
+	uint_fast32_t time_Second;
+	uint32_t value;
 }Sequen_ModeType;
 //extern Sequen_Mode SequenMode;
 typedef union             
@@ -220,6 +226,7 @@ typedef struct
 		int drips;									//滴系数
 		TIME  time;
 		double speed;
+		_Bool Switch;							//滴定模式开关
 }Drip_ModeType;
 //extern Drip_Mode DripMode;
 typedef union             
@@ -281,25 +288,35 @@ typedef struct
 	/*����ҳ*/
 	_Bool  					LockState;               								/*Auto lock  */
 	int   					LockTime; 			   											/*min*/	
+	_Bool  					AutoOff;               								/*Auto Off  */
+	int   					AutoOffTime; 			   											/*min*/	
 	_Bool  					NoOperationState;   	   								/*no-operation  */
 	int   					NoOperationTime;    	   								/*min*/	
 	_Bool  					NearDoneState;           								/*Near Done State */
 	int   					NearDoneTime; 	     									/*min*/	
+	_Bool					Pressure_Light;											/*光耦压力开关*/
 
-	int 					brandnumber;
-	int						drugnumber;
-	int						historynumber;
-	TIME					Standbytime;
+	int 					brandnumber;											/*输液器数量*/
+	int						drugnumber;												/*药物数量*/
+	TIME					Standbytime;											/*待机时间*/
 	int                     history_full_flag;
 }Param_SettingType;
-
-
 typedef union             
 {
     uint16_t BUF[sizeof(Param_SettingType)];        
     Param_SettingType ParamSetting;  
 }Param_Setting;
 //extern Param_Setting *ParamSetting;
+
+typedef struct
+{
+	int						historynumber;											/*历史记录数量*/
+}History_NumberType;
+typedef union             
+{
+    uint16_t BUF[sizeof(History_NumberType)];        
+    History_NumberType HistoryNumber;  
+}History_Number;
 
 typedef enum
 {
@@ -317,7 +334,7 @@ typedef enum
 
 typedef struct
 {
-	TIME 									timeanddata;
+	TIME 							timeanddata;
 	TimeFormat 						timeformat;
 	DateFormat						dateformat;
 }SysTimeAndData;
@@ -344,9 +361,9 @@ typedef enum
 
 typedef struct
 {
-	char							software[20]; 				
-	char 							SerialNumber[20]; 				
-	char							MaterialNumber[20];  			
+	char							software[20]; 				//系统软件版本	
+	char 							SerialNumber[20]; 			//序列号
+	char							MaterialNumber[20];  		//物料号	
 }VersionMesg;
 
 
@@ -380,6 +397,9 @@ typedef struct
 	_Bool							Alarm;				//报警状态
 	unsigned int 					AD0_Notube;			//AD0通道数值
 	unsigned int 					ADU_Notube;			//ADU通道数值
+    double Nowcumulant;									//累积量
+	uint32_t Speed;										//转速
+	int electricity;									//电流
 }System_MaintainType;
 typedef union             
 {
@@ -390,21 +410,15 @@ typedef union
 
 
 
-
 typedef struct
 {
-	int   		   			glevel;  				/*报警等级*/
+	unsigned int   		   			glevel;  				/*报警等级*/
 	unsigned int   			alarmmsg; 				/*报警内容*/
 	int 					ReminderFlag;			/*无操作报警flag*/ 
 	char					drugname[30];
 	char 					tubename[30];
 }Infusion_Now;
 extern Infusion_Now InfusionNow;
-
-
-
-
-
 
 
 
@@ -419,11 +433,11 @@ typedef struct
 
 }SpeedAndTimeRun;
 
-typedef struct
-{
-    double Nowcumulant;
-}Cumulant_Mode;
-extern Cumulant_Mode cumulantMode; 
+// typedef struct
+// {
+//     double Nowcumulant;
+// }Cumulant_Mode;
+// extern Cumulant_Mode cumulantMode; 
 
 typedef struct
 {
@@ -473,11 +487,13 @@ typedef struct
 
 
 
+extern History_Number HistoryNumberconfig;
 extern System_Setting SystemSettingconfig;
-#define SystemSetting SystemSettingconfig.SystemSetting 
 extern Param_Setting ParamSettingconfig;
 extern System_Maintain SystemMaintainconfig;
+#define SystemSetting SystemSettingconfig.SystemSetting 
 #define ParamSetting ParamSettingconfig.ParamSetting
+#define HistoryNumber HistoryNumberconfig.HistoryNumber
 #define SystemMaintain SystemMaintainconfig.SystemMaintain
 extern Speed_Mode SpeedModeconfig;
 extern Time_Mode TimeModeconfig;
@@ -522,6 +538,7 @@ double DOSEUintComeToConversion(DoseUint SourceUint,double SourceData,DoseUint T
 void UpdateSpeedModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* Time);
 void UpdateTimeModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* Time);
 void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time);
+void UpdateSeqModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* Time);
 void UpdateWeightModeTheDisplay(int id);
 
 int getAverage(int *val, int num);
@@ -529,13 +546,6 @@ int getAverage(int *val, int num);
 float GetNowcumulant(void);
 void SetNowcumulant(double nowanglenumber);
 void ClearNowcumulant(void);
-
-
-
-
-
-
-
 
 
 
@@ -566,6 +576,7 @@ _Bool JudgedInfusionDownBlock_AD(  unsigned int NowPrVal);
 _Bool DownBlockTimeCountDown(_Bool StartFlag);
 
 void JudgeInstallTube();
+void JudgeInstallTube_R();
 
 
 
@@ -577,12 +588,14 @@ void BattetyStatusAlarm(unsigned char AFlag);
 
 _Bool JudgedInfusionUpBlock(  unsigned int NowPre3AD);
 int LockTimeCountDown(_Bool DevBool,_Bool LockTime);
+int OffTimeCountDown(_Bool DevBool,int OffTime);
 _Bool UpBlockTimeCountDown(_Bool StartFlag);
 void BattetyLowAndDepleteAlarm(unsigned char NowBatt);
 
 void flash_read(uint32_t read_addr, uint16_t *p_buffer, uint16_t num_read);
 void detection_motor_start_point_and_update_pressure(void);
 void infusion_apparatus_detection(void);
+void motor_run_start(void);
 
 #endif
 

@@ -204,21 +204,21 @@ uint8_t at32_button_state(void)
   */
 button_type at32_button_press()
 {
-  static uint8_t pressed = 1;
-  /* get button state in at_start board */
-  if((pressed == 1) && (at32_button_state() != RESET))
-  {
-    /* debounce */
-    pressed = 0;
-    delay_ms(10);
-    if(at32_button_state() != RESET)
-      return USER_BUTTON;
-  }
-  else if(at32_button_state() == RESET)
-  {
-    pressed = 1;
-  }
-  return NO_BUTTON;
+	static uint8_t pressed = 1;
+	/* get button state in at_start board */
+	if((pressed == 1) && (at32_button_state() != RESET))
+	{
+		/* debounce */
+		pressed = 0;
+		delay_ms(10);
+		if(at32_button_state() != RESET)
+		return USER_BUTTON;
+	}
+	else if(at32_button_state() == RESET)
+	{
+		pressed = 1;
+	}
+	return NO_BUTTON;
 }
 
 
@@ -521,7 +521,7 @@ void uart4_config(uint32_t baudrate)
 }
 
 
-static char optocoupler_signal_state;
+ char optocoupler_signal_state;
 /* 
   获取光耦检测电机的状态 
   @ret val:optocoupler_signal_state
@@ -568,7 +568,7 @@ void UART4_IRQHandler(void)
 		 optocoupler_signal_state = optocoupler_motor_run;  //到达起始点
 		
 	 }
-    else if(uart4_buffer ==0xcc) 
+    else if(uart4_buffer ==0xCC) 
     {	
 	    optocoupler_signal_state = optocoupler_motor_arrive_motor_point;//到达叶片其他点位
 	   

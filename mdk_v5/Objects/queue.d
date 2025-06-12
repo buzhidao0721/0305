@@ -1,9 +1,9 @@
 .\objects\queue.o: ..\freertos\source\queue.c
-.\objects\queue.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdlib.h
-.\objects\queue.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\string.h
+.\objects\queue.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
+.\objects\queue.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
 .\objects\queue.o: ..\freertos\source\include\FreeRTOS.h
-.\objects\queue.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stddef.h
-.\objects\queue.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\queue.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
+.\objects\queue.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\queue.o: ..\freertos\FreeRTOSConfig.h
 .\objects\queue.o: ..\freertos\source\include\projdefs.h
 .\objects\queue.o: ..\freertos\source\include\portable.h

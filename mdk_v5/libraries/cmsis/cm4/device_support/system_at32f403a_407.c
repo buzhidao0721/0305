@@ -66,16 +66,15 @@ void SystemInit (void)
                  (3U << 11U * 2U)  );       /* set cp11 full access */
 #endif
 
-  /*
+  /******************************
     想reset烧录的话 在这里添加内容
-  
-  
-  
-  */
-
-
-
-
+  *******************************/
+     #if 0
+    if(gpio_input_data_bit_read(GPIOA,GPIO_PINS_14) == TRUE && gpio_input_data_bit_read(GPIOA,GPIO_PINS_14))
+    {
+        app_jump_to_bootloader();
+    }
+    #endif
 
   /* reset the crm clock configuration to the default reset state(for debug purpose) */
   /* set hicken bit */
@@ -85,7 +84,7 @@ void SystemInit (void)
   while(CRM->ctrl_bit.hickstbl != SET);
 
   /* hick used as system clock */
-  CRM->cfg_bit.sclksel = CRM_SCLK_HICK;
+  CRM->cfg_bit.sclksel = CRM_SCLK_HICK; 
 
   /* wait sclk switch status */
   while(CRM->cfg_bit.sclksts != CRM_SCLK_HICK);

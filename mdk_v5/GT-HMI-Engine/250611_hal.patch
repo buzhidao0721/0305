@@ -1,0 +1,18 @@
+diff --git a/mdk_v5/GT-HMI-Engine/src/hal/gt_hal_disp.h b/mdk_v5/GT-HMI-Engine/src/hal/gt_hal_disp.h
+index 7d608c6..44833ff 100644
+--- a/mdk_v5/GT-HMI-Engine/src/hal/gt_hal_disp.h
++++ b/mdk_v5/GT-HMI-Engine/src/hal/gt_hal_disp.h
+@@ -53,10 +53,12 @@ typedef struct _gt_disp_drv_s
+      * @param color buffer
+      */
+     void (* flush_cb)(struct _gt_disp_drv_s * drv, gt_area_st * area, gt_color_t * color);
++    void (* wait_cb)(struct _gt_disp_drv_s * drv);
+ 
+     uint8_t rotated: 2;    ///< display rotation @ref gt_rotated_et
+     uint8_t busy:1;        ///< display busy state
+-    uint8_t reserved:5;    ///< reserved
++    uint8_t flushing:1;
++    uint8_t reserved:4;    ///< reserved
+ }gt_disp_drv_st;
+ 
+ typedef struct _gt_refr_s {

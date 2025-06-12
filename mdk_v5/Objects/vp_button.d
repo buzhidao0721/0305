@@ -1,10 +1,10 @@
 .\objects\vp_button.o: APP\vp_button.c
 .\objects\vp_button.o: APP\vp_button.h
 .\objects\vp_button.o: .\BSP\at32f403a_407_board.h
-.\objects\vp_button.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\vp_button.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\vp_button.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\vp_button.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\vp_button.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\vp_button.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\vp_button.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\vp_button.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\vp_button.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h
@@ -39,4 +39,4 @@
 .\objects\vp_button.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\vp_button.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\vp_button.o: .\APP\define.h
-.\objects\vp_button.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\string.h
+.\objects\vp_button.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h

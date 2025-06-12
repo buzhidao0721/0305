@@ -45,7 +45,7 @@ extern "C" {
 /**
  * @brief 映射底层打印接口
  */
-#define _GT_PRINT          printf
+#define _GT_PRINT          usb_print
 
 //日志/调试信息
 #define GT_LOG_LEVEL_VERBOSE    1   //冗余信息, 全打印
@@ -58,7 +58,7 @@ extern "C" {
 
 //字库相关能显示的调试信息等级
 #ifndef GT_LOG_LEVEL_DEFALUT
-    #define GT_LOG_LEVEL_DEFALUT    GT_LOG_LEVEL_ERROR
+    #define GT_LOG_LEVEL_DEFALUT    GT_LOG_LEVEL_DEBUG
 #endif
 
 /* TAG ------------------------------------------------------------------*/
@@ -198,22 +198,22 @@ extern "C" {
 
     #define GT_LOG_COLOR_ARR(_arr, _start, _len) do { \
             unsigned int i = _start; \
-            printf("\n%s:\n", #_arr); \
+            usb_print("\n%s:\n", #_arr); \
             while (i < _len + _start) { \
-                printf("[%d]=%04x ", i, _arr[i].full); \
+                usb_print("[%d]=%04x ", i, _arr[i].full); \
                 ++i; \
             } \
-            printf("\n"); \
+            usb_print("\n"); \
         }while(0);
 
     #define GT_LOG_ARR(_arr, _start, _len) do { \
             unsigned int i = _start; \
-            printf("\n%s:\n", #_arr); \
+            usb_print("\n%s:\n", #_arr); \
             while (i<_len + _start) { \
-                printf("[%d]=%02x ", i, _arr[i]); \
+                usb_print("[%d]=%02x ", i, _arr[i]); \
                 ++i; \
             } \
-            printf("\n"); \
+            usb_print("\n"); \
         }while(0);
 #else
     #define GT_CHECK_PRINT(_value)

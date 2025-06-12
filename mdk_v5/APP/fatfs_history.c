@@ -4,6 +4,8 @@
 #include  <string.h>
 #include "library_history.h"
 #include "bsp_qspi_flash.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 static FATFS fs;           // FatFs file system object
 static FIL fil;            // File object
@@ -62,7 +64,7 @@ uint32_t write_history_info(const char* drive,char* write_info)
 {
 	// Create or open a file
 	
-	sprintf(filepath, "%s%s", drive,HISTORY_INFO_NAME );
+	snprintf(filepath,sizeof(filepath), "%s%s", drive,HISTORY_INFO_NAME );
 	// 锟斤拷锟侥硷拷锟斤拷锟斤拷锟侥硷拷指锟斤拷锟狡讹拷锟斤拷锟侥硷拷末尾锟斤拷锟斤拷锟斤拷追锟斤拷锟斤拷锟捷★拷锟斤拷锟斤拷募锟斤拷锟斤拷锟斤拷冢锟斤拷虼唇锟斤拷锟斤拷锟?
     fr = f_open(&fil, filepath, FA_OPEN_APPEND | FA_WRITE | FA_READ);
 
@@ -115,7 +117,7 @@ uint32_t write_history_information(const char* drive, const void* write_info, si
 {
     // Create or open a file
     char filepath[100]; // Ensure this buffer is large enough for the file path
-    sprintf(filepath, "%s%s", drive, HISTORY_INFO_NAME);
+    snprintf(filepath,sizeof(filepath), "%s%s", drive, HISTORY_INFO_NAME);
     // 锟斤拷锟侥硷拷锟斤拷锟斤拷锟侥硷拷指锟斤拷锟狡讹拷锟斤拷锟侥硷拷末尾锟斤拷锟斤拷锟斤拷追锟斤拷锟斤拷锟捷★拷锟斤拷锟斤拷募锟斤拷锟斤拷锟斤拷冢锟斤拷虼唇锟斤拷锟斤拷锟?
     fr = f_open(&fil, filepath, FA_OPEN_APPEND | FA_WRITE | FA_READ);
 
@@ -171,7 +173,7 @@ void fat_write_test(void)
 	
 	for(int i =1;i<=10;i++)
 	{
-		sprintf(buff,"%d:%s%s",i,test_info,line_feed);
+		snprintf(buff,sizeof(buff),"%d:%s%s",i,test_info,line_feed);
 		 
 	    write_history_info("1:",buff);   
 	}
@@ -229,42 +231,39 @@ extern const RecordEv recordEv[5][92];
 /* 锟角碉拷一锟斤拷锟斤拷锟斤拷时写锟斤拷锟斤拷锟斤拷 */
 void not_first_start_write_history_info(int MoTion,int Describe,char* Data)
 { 
+    if(ParamSetting.history_full_flag){}
 	//printf("not_first_start_write_history_info %s",Data);
 	char buffer[50];
-	
     rtc_time_get();
-	
 	HistoryNodeMessage message = {0};
-
 	strcpy(message.ch_name1,recordEv[SystemSetting.langue][MoTion].EvChar);
     strcpy(message.en_name1,recordEv[SystemSetting.langue][MoTion].EvChar);
     strcpy(message.es_name1,recordEv[SystemSetting.langue][MoTion].EvChar);
     strcpy(message.pu_name1,recordEv[SystemSetting.langue][MoTion].EvChar);
     strcpy(message.ch2_name1,recordEv[SystemSetting.langue][MoTion].EvChar);
-
 	strcpy(message.ch_name2,recordEv[SystemSetting.langue][Describe].EvChar);
     strcpy(message.en_name2,recordEv[SystemSetting.langue][Describe].EvChar);
     strcpy(message.es_name2,recordEv[SystemSetting.langue][Describe].EvChar);
     strcpy(message.pu_name2,recordEv[SystemSetting.langue][Describe].EvChar);
     strcpy(message.ch2_name2,recordEv[SystemSetting.langue][Describe].EvChar);
-
 	if(Data)
 	{
-		sprintf(buffer,"%s",Data);
+		snprintf(buffer,sizeof(buffer),"%s",Data);
 		strcpy(message.Data,buffer);
 	}
 	else 
 	strcpy(message.Data," ");
-	
 	message.TIME_DATA.year = calendar.year;
     message.TIME_DATA.mon = calendar.mon;
     message.TIME_DATA.day = calendar.day;
     message.TIME_DATA.hour = calendar.hour;
     message.TIME_DATA.min = calendar.min;
     message.TIME_DATA.sec = calendar.sec;
- 
+	taskENTER_CRITICAL();
 	history_write_to_flash(&message);
+	taskEXIT_CRITICAL();
 	
+	for(int i = 0; i<=120; i++);
     return;
 
 }
@@ -272,6 +271,8 @@ void not_first_start_write_history_info(int MoTion,int Describe,char* Data)
 /* 格式化文件系统并挂载 */
 void formatting_fatfs_and_mount(const char* drive)
 {
+
+    #if 0
  /* 格式化文件系统并挂载 */
 	 fr = f_mkfs(drive, 0, 0, 4096);	/* 格式化文件系统 */
 	 if(fr != FR_OK){
@@ -290,6 +291,49 @@ void formatting_fatfs_and_mount(const char* drive)
         return;
     }
         printf("Filesystem mounted successfully on %s.\r\n", drive);
+    #else
+
+    FRESULT fr;
+    MKFS_PARM opt = {0};
+    void *work = NULL;
+    UINT work_size = 4096;
+
+    // 1. 卸载驱动器（若已挂载）
+    f_mount(NULL, drive, 0);
+
+   // 2. 配置格式化参数
+    opt.fmt = FM_ANY | FM_SFD;
+    opt.au_size = 0;
+
+    // 3. 分配工作缓冲区
+    work = malloc(work_size);
+    if (!work) {
+        printf("Error: Memory allocation failed.\r\n");
+        return; // 直接返回，无返回值
+    }
+
+    // 4. 执行格式化
+    fr = f_mkfs(drive,      // 驱动器路径
+               &opt,        // 格式化选项结构体指针
+               work,        // 工作缓冲区
+               work_size);  // 缓冲区大小
+    free(work);
+
+    if (fr != FR_OK) {
+        printf("Formatting failed: %d\r\n", fr);
+        return; // 直接返回，不继续挂载
+    }
+    printf("Formatting success.\r\n");
+
+    // 5. 尝试挂载
+    fr = f_mount(&fs, drive, 1);
+    if (fr != FR_OK) {
+        printf("Mount failed: %d\r\n", fr);
+    } else {
+        printf("Filesystem mounted.\r\n");
+    }
+
+    #endif
 }
 
 
@@ -315,7 +359,7 @@ void write_history(void)
 	//创建历史记录缓存 将保存在外部flash的历史记录按指定格式写入文件系统内 
 	
 	//读取是否写满标志位
-	flash_read(ParamSetting_Flash_ADDRESS_START,(uint16_t *)&ParamSetting,sizeof(Param_SettingType)/2);
+	flash_read(HistoryNumber_Flash_ADDRESS_START,(uint16_t *)&HistoryNumber,sizeof(History_NumberType)/2);
 	
 	if(ParamSetting.history_full_flag)
 	{	
@@ -323,7 +367,7 @@ void write_history(void)
 		
 	}else{
 	  
-	  history_count = ParamSetting.historynumber;
+	  history_count = HistoryNumber.historynumber;
 	}
 	
 	 //标志位满读取整个历史记录数据
@@ -331,7 +375,7 @@ void write_history(void)
 	 {
 		 spiflash_read((uint8_t *)&message,History_Flash_ADDRESS_Start+sizeof(HistoryNodeMessage)*i,sizeof(HistoryNodeMessage));
 		 
-		 sprintf(buffer,"%d/%d/%d %02d:%02d %s %s %s \r\n",
+		 snprintf(buffer,sizeof(buffer),"%d/%d/%d %02d:%02d %s %s %s \r\n",
 				 message.TIME_DATA.year,
 				 message.TIME_DATA.mon,
 				 message.TIME_DATA.day,
@@ -341,10 +385,11 @@ void write_history(void)
 				 message.en_name2,
 				 message.Data
 		        );
-		 
-         write_history_info("0:",buffer);  
-	 }
-
+		 fr = f_write(&fil,buffer, strlen(buffer), &bw);
+        // write_history_info("0:",buffer);  
+    }
+    
+	for(int i = 0; i<=120; i++);
     /* 设置卷标名称*/
 //	f_setlabel("0:ZKSW_LOG");		 
 }
@@ -355,7 +400,7 @@ void write_history(void)
 void write_history_to_fatfs(void)
 {
 	/* 格式化内部flash并挂载文件系统 */
-	formatting_fatfs_and_mount("0:"); 
+	//formatting_fatfs_and_mount("0:"); 
 			
 	/* 将历史记录数据写入文件系统 */
 	write_history();

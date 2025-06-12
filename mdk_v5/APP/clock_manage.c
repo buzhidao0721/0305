@@ -39,15 +39,17 @@ void system_clock_config(enum CLOCK_WHICH clock_which)
   {
   //给pll的只有4M
   /* config pll clock resource */
-  crm_pll_config(CRM_PLL_SOURCE_HICK, CRM_PLL_MULT_60, CRM_PLL_OUTPUT_RANGE_GT72MHZ);
-  //4*60=240MHZ
+   crm_pll_config(CRM_PLL_SOURCE_HICK, CRM_PLL_MULT_40, CRM_PLL_OUTPUT_RANGE_GT72MHZ);    //单片机主频修改后要改其他定时器频率
+  // 4*40=160M 
   
   }else if(clock_which==USE_1MHZ)
   {
    crm_pll_config(CRM_PLL_SOURCE_HICK, CRM_PLL_MULT_2, CRM_PLL_OUTPUT_RANGE_LE72MHZ);
-   //4*2=8MHZ
+   //4*2=8MHZ	  
+  }else if(clock_which==USE_120MHZ){
 	  
-	  
+   crm_pll_config(CRM_PLL_SOURCE_HICK, CRM_PLL_MULT_2, CRM_PLL_OUTPUT_RANGE_LE72MHZ);
+  
   } 
   /* enable pll */
   crm_clock_source_enable(CRM_CLOCK_SOURCE_PLL, TRUE);
@@ -57,9 +59,8 @@ void system_clock_config(enum CLOCK_WHICH clock_which)
   {
   }
 
-  /* config ahbclk */
-  
-  if(clock_which==USE_240MHZ)
+  /* config ahbclk */ 
+  if(clock_which==USE_240MHZ||clock_which==USE_120MHZ)
   {
     crm_ahb_div_set(CRM_AHB_DIV_1); /* sysclk 8M/1  8M */ 
   }

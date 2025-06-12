@@ -83,6 +83,7 @@ void gt_refr_timer(void)
     } else {
         // gt_disp_invalid_area(NULL);
     }
+    gt_mem_check_used();
 }
 
 

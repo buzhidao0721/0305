@@ -29,7 +29,6 @@ void gt_ui_init(void) {
 	
 }
 
-
 //1=visiable
 void headvisiable(gt_visible_et temp)
 {
@@ -45,11 +44,34 @@ void headvisiable(gt_visible_et temp)
 //判断是否包含运行界面
 _Bool judgeIsRunScreen()
 {
-
 	//判断当前的界面id值是否是run
 	gt_scr_id_t id = my_get_now_scr_id();
 
-	if(my_judge_obj_exists(GT_SCR_ID_97) || my_judge_obj_exists(GT_SCR_ID_96) || my_judge_obj_exists(GT_SCR_ID_98)  || my_judge_obj_exists(GT_SCR_ID_99))
+	if(
+		my_judge_obj_exists(GT_SCR_ID_36) || 
+	   	my_judge_obj_exists(GT_SCR_ID_50) || 
+		my_judge_obj_exists(GT_SCR_ID_51) || 
+		my_judge_obj_exists(GT_SCR_ID_52) || 
+		my_judge_obj_exists(GT_SCR_ID_53) ||
+		my_judge_obj_exists(GT_SCR_ID_54) || 
+		my_judge_obj_exists(GT_SCR_ID_55) || 
+		my_judge_obj_exists(GT_SCR_ID_62) || 
+		my_judge_obj_exists(GT_SCR_ID_69) || 
+		my_judge_obj_exists(GT_SCR_ID_70) ||
+		my_judge_obj_exists(GT_SCR_ID_71) || 
+		my_judge_obj_exists(GT_SCR_ID_72) || 
+		my_judge_obj_exists(GT_SCR_ID_73) || 
+		my_judge_obj_exists(GT_SCR_ID_86) || 
+		my_judge_obj_exists(GT_SCR_ID_96) || 
+		my_judge_obj_exists(GT_SCR_ID_90) ||
+		my_judge_obj_exists(GT_SCR_ID_93) || 
+		my_judge_obj_exists(GT_SCR_ID_95) || 
+		my_judge_obj_exists(GT_SCR_ID_96) || 
+		my_judge_obj_exists(GT_SCR_ID_97) || 
+		my_judge_obj_exists(GT_SCR_ID_98) ||
+		my_judge_obj_exists(GT_SCR_ID_99)
+		)
+	//if(MotorControl.status != MOTOR_STOP)
 	{
 		return true;
 	}
@@ -57,10 +79,37 @@ _Bool judgeIsRunScreen()
 	{
 		return false;
 	}
-	 
-	
-
 }
+
+
+//判断是否为运行界面
+_Bool IsRunScreen()
+{
+	//判断当前的界面id值是否是run
+	gt_scr_id_t id = my_get_now_scr_id();
+
+	if(
+		my_judge_obj_exists(GT_SCR_ID_86) || 
+		my_judge_obj_exists(GT_SCR_ID_96) || 
+		my_judge_obj_exists(GT_SCR_ID_93) || 
+		my_judge_obj_exists(GT_SCR_ID_95) || 
+		my_judge_obj_exists(GT_SCR_ID_96) || 
+		my_judge_obj_exists(GT_SCR_ID_97) || 
+		my_judge_obj_exists(GT_SCR_ID_98) ||
+		my_judge_obj_exists(GT_SCR_ID_99)
+		)
+	//if(MotorControl.status != MOTOR_STOP)
+	{
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
+
+
+
 
 
 

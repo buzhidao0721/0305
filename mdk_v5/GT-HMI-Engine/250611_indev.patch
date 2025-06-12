@@ -1,0 +1,13 @@
+diff --git a/mdk_v5/GT-HMI-Engine/src/core/gt_indev.c b/mdk_v5/GT-HMI-Engine/src/core/gt_indev.c
+index 48eee7d..9307080 100644
+--- a/mdk_v5/GT-HMI-Engine/src/core/gt_indev.c
++++ b/mdk_v5/GT-HMI-Engine/src/core/gt_indev.c
+@@ -645,7 +645,7 @@ static void _gt_indev_handler_keypad(gt_indev_st* indev)
+         }
+ #if GT_INDEV_KEYPAD_LOG
+         GT_LOG_A(GT_LOG_TAG_TP, "keypad key: %#X count_keydown: %d obj type: %d",
+-                    indev->data.keypad.key, indev->data.keypad.count_keydown, indev->data.keypad.obj_target->class->type);
++                    indev->data.keypad.key, indev->data.keypad.count_keydown, indev->data.keypad.obj_target->classes->type);
+ #endif
+         return ;
+     }

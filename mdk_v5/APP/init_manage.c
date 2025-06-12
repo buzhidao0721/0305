@@ -20,7 +20,7 @@ Battery_Status battery_status =
   0
 };
 
-
+static calendar_type * time_struct;
 
 void sys_init(void)
 {
@@ -30,9 +30,9 @@ void sys_init(void)
 	power_button_exint_init();
 	gpio_HX711_init();
 	uart_print_init(115200);
-	uart4_config(9600);
+	//uart4_config(9600);
 	gpio_switch_init();
-	gpio_bat_control(true);
+	//gpio_bat_control(true);
 	gpio_bat_init(2);
 	audio_gpio_init();
 	tmr4_init();
@@ -41,8 +41,53 @@ void sys_init(void)
 	beep_init(1);
 	ultrasonic_init();
 	usb_hardware_connect_init();
+
+
+#if 0
+	while(1)
+	{
+	gpio_init_type gpio_init_struct = {0};
 	
-		
+	crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+	crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK,TRUE);
+	crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK,TRUE);
+	crm_periph_clock_enable(CRM_GPIOC_PERIPH_CLOCK,TRUE);
+	crm_periph_clock_enable(CRM_GPIOE_PERIPH_CLOCK,TRUE);
+    for (int port = 0; port < 5; port++) 
+	{  
+        for (int pin = 0; pin < 16; pin++) 
+		{
+            // 配置引脚为输入模式  
+            gpio_init_struct.gpio_pins = (1 << pin); // 设置当前引脚  
+            gpio_init_struct.gpio_mode = GPIO_MODE_INPUT; // 输入模式  
+            gpio_init_struct.gpio_pull = GPIO_PULL_NONE; // 禁用上拉和下拉  
+			gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;	//强驱动
+
+            // 根据端口选择初始化函数  
+            switch (port) {  
+                case 0:  
+                    gpio_init(GPIOA, &gpio_init_struct);  
+                    break;  
+                case 1:  
+                    gpio_init(GPIOB, &gpio_init_struct);  
+                    break;  
+                case 2:  
+                    gpio_init(GPIOC, &gpio_init_struct);  
+                    break;  
+				case 3:  
+					gpio_init(GPIOD, &gpio_init_struct);  
+                    break; 
+				case 4:  
+					gpio_init(GPIOE, &gpio_init_struct); 
+                    break; 
+                default:  
+                    break; 
+			}
+		}
+	}
+	}
+	gpio_bits_write(GPIOB,GPIO_PINS_4,false);
+#endif
 	
 	/* 电压检测 */
 //	chip_voltage_detection();
@@ -52,18 +97,7 @@ void sys_init(void)
 //  exint_line2_config();
 	
 //	vtaskmanage(1);
-	{
-		calendar_type time_struct;
-		/* config calendar */
-		time_struct.year  = 2024;
-		time_struct.mon = 1;
-		time_struct.day  = 1;
-		time_struct.hour  = 12;
-		time_struct.min   = 30;
-		time_struct.sec   = 0;
-		
-		rtc_init(&time_struct);
-	}
+	
 	
 }
 

@@ -6,7 +6,52 @@
 
 
 /* private define -------------------------------------------------------*/
-
+#define IMG_001_60X60_PNG		0x51d8dc
+#define IMG_002_60X60_PNG		0x52030c
+#define IMG_003_60X60_PNG		0x522d3c
+#define IMG_004_60X60_PNG		0x52576c
+#define IMG_005_60X60_PNG		0x52819c
+#define IMG_006_60X60_PNG		0x52abcc
+#define IMG_40_DISMISS__50X44_PNG		0x52d5fc
+#define IMG_46_KEYBOARD_SHIFT_20X30_PNG		0x52efc4
+#define IMG_AUDIOPAUSE_30X30_PNG		0x52f6cc
+#define IMG_BLACKWARNING_135X48_PNG		0x530158
+#define IMG_LIGHT_35X35_PNG		0x534889
+#define IMG_RUN_19X30_PNG		0x5356e4
+#define IMG_RUNSTRIP_214X30_PNG		0x535d92
+#define IMG_VOLUME_35X35_PNG		0x53a8ce
+#define IMG_WARNINGBATTERY_00_50X30_PNG		0x53b729
+#define IMG_WARNINGBATTERY_0_55X30_PNG		0x53c8bd
+#define IMG_WARNINGBATTERY_1_55X30_PNG		0x53dc13
+#define IMG_WARNINGBATTERY_3_55X30_PNG		0x53ef69
+#define IMG_WARNINGBATTERY_4_55X30_PNG		0x5402bf
+#define IMG_WARNINGBATTERY_5_55X30_PNG		0x541615
+#define IMG_WARNINGBATTERY_2_55X30_PNG		0x54296b
+#define IMG_WHITEWARNING_135X50_PNG		0x543cc1
+#define IMG_BACK_80X70_PNG		0x5483f2
+#define IMG_BACK_80X73_PNG		0x54c592
+#define IMG_BATTERY_00_50X30_PNG		0x550a02
+#define IMG_BATTERY_0_55X30_PNG		0x551b96
+#define IMG_BATTERY_1_55X30_PNG		0x552eec
+#define IMG_BATTERY_2_55X30_PNG		0x554242
+#define IMG_BATTERY_3_55X30_PNG		0x555598
+#define IMG_BATTERY_4_55X30_PNG		0x5568ee
+#define IMG_BATTERY_5_55X30_PNG		0x557c44
+#define IMG_DAIJI_120X110_PNG		0x558f9a
+#define IMG_ELECTRONIC_LOCKS_CLOSE_51_29_48X48_PNG		0x562a4a
+#define IMG_ELECTRONIC_LOCKS_OPEN_51_28_48X48_PNG		0x56454a
+#define IMG_FORWARD_45X40_PNG		0x56604a
+#define IMG_GUANJI_120X110_PNG		0x567562
+#define IMG_NUM_DEL_85X83_PNG		0x571012
+#define IMG_SRART1_45X40_PNG		0x572b9c
+#define IMG_STOP2_45X40_PNG		0x5740b4
+#define IMG_WARNING_35X35_PNG		0x5755cc
+#define IMG_YIYE_480X320_PNG		0x576427
+#define IMG_ZHONGKE_480X320_PNG		0x5c1427
+#define IMG_ZHONGXING_CH_480X320_PNG		0x60c427
+#define IMG_ZHONGXING_CH_VET_480X320_PNG		0x657427
+#define IMG_ZHONGXING_EN_VET_480X320_PNG		0x6a2427
+#define IMG_ZHONGXING_PEO_480X320_PNG		0x6ed427
 
 
 /* private typedef ------------------------------------------------------*/
@@ -16,48 +61,54 @@
 /* static variables -----------------------------------------------------*/
 static const gt_vfs_st virt_file_sys[] ={
 	/* name, w, h, addr, size, is_alpha */
-    {"f:img_120x110_daiji.png", 120, 110, 3739412, 39600, 1},
-	{"f:img_120x110_guanji.png", 120, 110, 3779012, 39600, 1},
-	{"f:img_130x50_L2_Btn.png", 130, 50, 3818612, 19500, 1},
-	{"f:img_130x50_button120X50.png", 130, 50, 3838112, 19500, 1},
-	{"f:img_15x20_charge.png", 15, 20, 3857612, 900, 1},
-	{"f:img_19x30_Run.png", 19, 30, 3858512, 1710, 1},
-	{"f:img_19x30_img_20x30_RunBright.png", 19, 30, 3860222, 1710, 1},
-	{"f:img_20x30_46_keyboard_shift.png", 20, 30, 3861932, 1800, 1},
-	{"f:img_214x30_Runstrip.png", 214, 30, 3863732, 19260, 1},
-	{"f:img_242x162_1717237298272.jpg", 242, 162, 3882992, 117612, 1},
-	{"f:img_30x30_AudioPause.png", 30, 30, 4000604, 2700, 1},
-	{"f:img_325x160_PowerOff.png", 325, 160, 4003304, 156000, 1},
-	{"f:img_480x320_ansha.png", 480, 320, 4159304, 307200, 0},
-	{"f:img_480x320_fydb.png", 480, 320, 4466504, 307200, 0},
-	{"f:img_480x320_yiye.png", 480, 320, 4773704, 307200, 0},
-	{"f:img_480x320_zhongke.png", 480, 320, 5080904, 307200, 0},
-	{"f:img_480x320_zhongxing_ch.png", 480, 320, 5388104, 307200, 0},
-	{"f:img_480x320_zhongxing_ch_vet.png", 480, 320, 5695304, 307200, 0},
-	{"f:img_480x320_zhongxing_en_vet.png", 480, 320, 6002504, 307200, 0},
-	{"f:img_480x320_zhongxing_peo.png", 480, 320, 6309704, 307200, 0},
-	{"f:img_48x48_electronic_locks_close_51_29.png", 48, 48, 6616904, 6912, 1},
-	{"f:img_48x48_electronic_locks_open_51_28.png", 48, 48, 6623816, 6912, 1},
-	{"f:img_50x44_40_dismiss_.png", 50, 44, 6630728, 6600, 1},
-	{"f:img_50x50_start.png", 50, 50, 6637328, 7500, 1},
-	{"f:img_55x35_outline_battery_45.png", 55, 35, 6644828, 5775, 1},
-	{"f:img_58x60_setting_two_0_2.png", 58, 60, 6650603, 10440, 1},
-	{"f:img_60x35_battery_00.png", 60, 35, 6661043, 6300, 1},
-	{"f:img_60x40_infusionbottle.png", 60, 40, 6667343, 7200, 1},
-	{"f:img_60x60_hamburger_button_0_3.png", 60, 60, 6674543, 10800, 1},
-	{"f:img_60x60_more_app_0_2.png", 60, 60, 6685343, 10800, 1},
-	{"f:img_60x60_refresh_0_1.png", 60, 60, 6696143, 10800, 1},
-	{"f:img_60x60_tool_0_4.png", 60, 60, 6706943, 10800, 1},
-	{"f:img_65x35_battery_0.png", 65, 35, 6717743, 6825, 1},
-	{"f:img_65x35_battery_1.png", 65, 35, 6724568, 6825, 1},
-	{"f:img_65x35_battery_2.png", 65, 35, 6731393, 6825, 1},
-	{"f:img_65x35_battery_3.png", 65, 35, 6738218, 6825, 1},
-	{"f:img_65x35_battery_4.png", 65, 35, 6745043, 6825, 1},
-	{"f:img_65x35_battery_5.png", 65, 35, 6751868, 6825, 1},
-	{"f:img_65x65_arrow_circle_down_2_16.png", 65, 65, 6758693, 12675, 1},
-	{"f:img_65x65_arrow_circle_up_2_15.png", 65, 65, 6771368, 12675, 1},
-	{"f:img_75x65_12_enter_left.png", 75, 65, 6784043, 14625, 1},
+    {"f:img_001_60x60.png", 60, 60, IMG_001_60X60_PNG, 10800, 1},
+	{"f:img_002_60x60.png", 60, 60, IMG_002_60X60_PNG, 10800, 1},
+	{"f:img_003_60x60.png", 60, 60, IMG_003_60X60_PNG, 10800, 1},
+	{"f:img_004_60x60.png", 60, 60, IMG_004_60X60_PNG, 10800, 1},
+	{"f:img_005_60x60.png", 60, 60, IMG_005_60X60_PNG, 10800, 1},
+	{"f:img_006_60x60.png", 60, 60, IMG_006_60X60_PNG, 10800, 1},
+	{"f:img_40_dismiss__50x44.png", 50, 44, IMG_40_DISMISS__50X44_PNG, 6600, 1},
+	{"f:img_46_keyboard_shift_20x30.png", 20, 30, IMG_46_KEYBOARD_SHIFT_20X30_PNG, 1800, 1},
+	{"f:img_AudioPause_30x30.png", 30, 30, IMG_AUDIOPAUSE_30X30_PNG, 2700, 1},
+	{"f:img_BlackWarning_135x48.png", 135, 45, IMG_BLACKWARNING_135X48_PNG, 18225, 1},
+	{"f:img_Light_35x35.png", 35, 35, IMG_LIGHT_35X35_PNG, 3675, 1},
+	{"f:img_Run_19x30.png", 19, 30, IMG_RUN_19X30_PNG, 1710, 1},
+	{"f:img_Runstrip_214x30.png", 214, 30, IMG_RUNSTRIP_214X30_PNG, 19260, 1},
+	{"f:img_Volume_35x35.png", 35, 35, IMG_VOLUME_35X35_PNG, 3675, 1},
+	{"f:img_WarningBattery_00_50x30.png", 50, 30, IMG_WARNINGBATTERY_00_50X30_PNG, 4500, 1},
+	{"f:img_WarningBattery_0_55x30.png", 55, 30, IMG_WARNINGBATTERY_0_55X30_PNG, 4950, 1},
+	{"f:img_WarningBattery_1_55x30.png", 55, 30, IMG_WARNINGBATTERY_1_55X30_PNG, 4950, 1},
+	{"f:img_WarningBattery_3_55x30.png", 55, 30, IMG_WARNINGBATTERY_3_55X30_PNG, 4950, 1},
+	{"f:img_WarningBattery_4_55x30.png", 55, 30, IMG_WARNINGBATTERY_4_55X30_PNG, 4950, 1},
+	{"f:img_WarningBattery_5_55x30.png", 55, 30, IMG_WARNINGBATTERY_5_55X30_PNG, 4950, 1},
+	{"f:img_Warningbattery_2_55x30.png", 55, 30, IMG_WARNINGBATTERY_2_55X30_PNG, 4950, 1},
+	{"f:img_WhiteWarning_135x50.png", 135, 45, IMG_WHITEWARNING_135X50_PNG, 18225, 1},
+	{"f:img_back_80x70.png", 80, 70, IMG_BACK_80X70_PNG, 16800, 1},
+	{"f:img_back_80x73.png", 80, 73, IMG_BACK_80X73_PNG, 17520, 1},
+	{"f:img_battery_00_50x30.png", 50, 30, IMG_BATTERY_00_50X30_PNG, 4500, 1},
+	{"f:img_battery_0_55x30.png", 55, 30, IMG_BATTERY_0_55X30_PNG, 4950, 1},
+	{"f:img_battery_1_55x30.png", 55, 30, IMG_BATTERY_1_55X30_PNG, 4950, 1},
+	{"f:img_battery_2_55x30.png", 55, 30, IMG_BATTERY_2_55X30_PNG, 4950, 1},
+	{"f:img_battery_3_55x30.png", 55, 30, IMG_BATTERY_3_55X30_PNG, 4950, 1},
+	{"f:img_battery_4_55x30.png", 55, 30, IMG_BATTERY_4_55X30_PNG, 4950, 1},
+	{"f:img_battery_5_55x30.png", 55, 30, IMG_BATTERY_5_55X30_PNG, 4950, 1},
+	{"f:img_daiji_120x110.png", 120, 110, IMG_DAIJI_120X110_PNG, 39600, 1},
+	{"f:img_electronic_locks_close_51_29_48x48.png", 48, 48, IMG_ELECTRONIC_LOCKS_CLOSE_51_29_48X48_PNG, 6912, 1},
+	{"f:img_electronic_locks_open_51_28_48x48.png", 48, 48, IMG_ELECTRONIC_LOCKS_OPEN_51_28_48X48_PNG, 6912, 1},
+	{"f:img_forward_45x40.png", 45, 40, IMG_FORWARD_45X40_PNG, 5400, 1},
+	{"f:img_guanji_120x110.png", 120, 110, IMG_GUANJI_120X110_PNG, 39600, 1},
+	{"f:img_num_del_85x83.png", 50, 47, IMG_NUM_DEL_85X83_PNG, 7050, 1},
+	{"f:img_srart1_45x40.png", 45, 40, IMG_SRART1_45X40_PNG, 5400, 1},
+	{"f:img_stop2_45x40.png", 45, 40, IMG_STOP2_45X40_PNG, 5400, 1},
+	{"f:img_warning_35x35.png", 35, 35, IMG_WARNING_35X35_PNG, 3675, 1},
+	{"f:img_yiye_480x320.png", 480, 320, IMG_YIYE_480X320_PNG, 307200, 0},
+	{"f:img_zhongke_480x320.png", 480, 320, IMG_ZHONGKE_480X320_PNG, 307200, 0},
+	{"f:img_zhongxing_ch_480x320.png", 480, 320, IMG_ZHONGXING_CH_480X320_PNG, 307200, 0},
+	{"f:img_zhongxing_ch_vet_480x320.png", 480, 320, IMG_ZHONGXING_CH_VET_480X320_PNG, 307200, 0},
+	{"f:img_zhongxing_en_vet_480x320.png", 480, 320, IMG_ZHONGXING_EN_VET_480X320_PNG, 307200, 0},
+	{"f:img_zhongxing_peo_480x320.png", 480, 320, IMG_ZHONGXING_PEO_480X320_PNG, 307200, 0},
     {NULL,0,0,0,0},
+    /* totalSize: 7570471 => 7393.04KB */
 };
 
 /* macros ---------------------------------------------------------------*/
@@ -87,9 +138,9 @@ extern uint32_t spi_wr(uint8_t * data_write, uint32_t len_write, uint8_t * data_
 
 void gt_port_vf_init(void)
 {
-#if GT_USE_MODE_FLASH
     gt_vf_init(virt_file_sys);
 
+#if GT_USE_MODE_FLASH
 	gt_vf_drv_register(spi_wr);
 #endif
 }

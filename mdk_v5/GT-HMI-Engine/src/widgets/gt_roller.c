@@ -325,7 +325,7 @@ static void _ready_scroll_snap_anim(struct gt_obj_s * obj) {
 }
 
 static void _event_cb(struct gt_obj_s * obj, gt_event_st * e) {
-    gt_event_type_et code = gt_event_get_code(e);
+    gt_event_type_et code_val = gt_event_get_code(e);
 
     if (GT_EVENT_TYPE_INPUT_SCROLL == code) {
         _scroll_text_handler(obj);

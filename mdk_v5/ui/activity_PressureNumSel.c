@@ -10,51 +10,17 @@ static const char title[5][1][50]={
 	"阻塞壓力",
 
 	"Pressão de Oclusão"
-		
+
 };
 extern int BlevelData[15];
 #define vp10pro 0		//阻塞压力可选等级
 /** PressureNumSel */
 gt_obj_st * PressureNumSel = NULL;
 static gt_obj_st * PressureNumSel_1 = NULL;
-static gt_obj_st * PressureNumSel_2 = NULL;
-static gt_obj_st * PressureNumSel_3 = NULL;
-static gt_obj_st * viewPager1 = NULL;
-static gt_obj_st * rect1 = NULL;
-static gt_obj_st * rect2 = NULL;
-static gt_obj_st * rect3 = NULL;
-static gt_obj_st * rect4 = NULL;
-static gt_obj_st * rect5 = NULL;
-static gt_obj_st * rect6 = NULL;
-static gt_obj_st * lab1 = NULL;
-static gt_obj_st * lab2 = NULL;
-static gt_obj_st * lab3 = NULL;
-static gt_obj_st * lab4 = NULL;
-static gt_obj_st * lab5 = NULL;
-static gt_obj_st * lab6 = NULL;
-static gt_obj_st * rect7 = NULL;
-static gt_obj_st * rect8 = NULL;
-static gt_obj_st * rect9 = NULL;
-static gt_obj_st * rect10 = NULL;
-static gt_obj_st * rect11 = NULL;
-static gt_obj_st * rect12 = NULL;
-static gt_obj_st * lab7 = NULL;
-static gt_obj_st * lab8 = NULL;
-static gt_obj_st * lab9 = NULL;
-static gt_obj_st * lab10 = NULL;
-static gt_obj_st * lab11 = NULL;
-static gt_obj_st * lab12 = NULL;
-static gt_obj_st * rect13 = NULL;
-static gt_obj_st * rect14 = NULL;
-static gt_obj_st * lab13 = NULL;
-static gt_obj_st * lab14 = NULL;
 static gt_obj_st * img1 = NULL;
-static gt_obj_st * svg2 = NULL;
-static gt_obj_st * svg1 = NULL;
-
-static gt_obj_st * lab20 = NULL;
-static gt_obj_st * lab21 = NULL;
-static gt_obj_st * lab22 = NULL;
+static gt_obj_st * btn1 = NULL;
+static gt_obj_st * btn2 = NULL;
+static gt_obj_st * btn3 = NULL;
 
 
 static int  nowpage=1;
@@ -78,8 +44,8 @@ static void PageShow(uint8_t temp)
 			gt_obj_child_set_prop(PressureNumSel_2,GT_OBJ_PROP_TYPE_VISIBLE,GT_INVISIBLE);
 			gt_obj_child_set_prop(PressureNumSel_3,GT_OBJ_PROP_TYPE_VISIBLE,GT_INVISIBLE);
 
-			
-			
+
+
 			break;
 		case 2:
 			gt_obj_set_visible(PressureNumSel_1,GT_INVISIBLE);
@@ -88,9 +54,9 @@ static void PageShow(uint8_t temp)
 			gt_obj_child_set_prop(PressureNumSel_1,GT_OBJ_PROP_TYPE_VISIBLE,GT_INVISIBLE);
 			gt_obj_child_set_prop(PressureNumSel_2,GT_OBJ_PROP_TYPE_VISIBLE,GT_VISIBLE);
 			gt_obj_child_set_prop(PressureNumSel_3,GT_OBJ_PROP_TYPE_VISIBLE,GT_INVISIBLE);
-			
 
-				
+
+
 			break;
 		case 3:
 			gt_obj_set_visible(PressureNumSel_1,GT_INVISIBLE);
@@ -100,7 +66,7 @@ static void PageShow(uint8_t temp)
 			gt_obj_child_set_prop(PressureNumSel_2,GT_OBJ_PROP_TYPE_VISIBLE,GT_INVISIBLE);
 			gt_obj_child_set_prop(PressureNumSel_3,GT_OBJ_PROP_TYPE_VISIBLE,GT_VISIBLE);
 
-			
+
 			break;
 
 			default:
@@ -113,12 +79,12 @@ static void PageShow(uint8_t temp)
 //上一页
 static void Page_Up(gt_event_st * e) {
 
-	
+
 	if(--nowpage < 1)
 		nowpage=3;
- 
+
 	PageShow(nowpage);
-	
+
 
 }
 //下一页
@@ -127,12 +93,12 @@ static void Page_Down(gt_event_st * e) {
 		nowpage=1;
 
 	PageShow(nowpage);
-	
+
 }
 #endif
 static void back(gt_event_st* e)
 {
-	
+
 	gt_disp_stack_go_back(1);
 }
 
@@ -140,15 +106,75 @@ static void PressureLevelChange(gt_event_st * e)
 {
 	char buffer[30];
 	ParamSetting.BlockLevel = atoi(e->user_data);
-	
-	sprintf(buffer,"%.1f",PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint));
 	WriteParamSettingMessageToFlash();
+	snprintf(buffer,sizeof(buffer),"%.1f",PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint));
 	not_first_start_write_history_info(EA_Set,Ev_PressureRating,buffer);
 	gt_disp_stack_load_scr_anim(GT_SCR_ID_2, GT_SCR_ANIM_TYPE_NONE, 500, 0, true);
 }
 
 static void CreatePage1()
 {
+
+
+	#if 1
+	/** btn1 */
+	btn1 = gt_btn_create(PressureNumSel_1);
+	gt_obj_set_pos(btn1, 10, 61);
+	gt_obj_set_size(btn1, 226, 60);
+	gt_btn_set_font_color(btn1, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn1, 32);
+	gt_btn_set_font_family_cn(btn1, 12);
+	gt_btn_set_font_family_en(btn1, 43);
+	gt_btn_set_font_family_fl(btn1, 54);
+	gt_btn_set_font_align(btn1, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn1, "300");
+	gt_btn_set_color_background(btn1, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn1, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn1,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn1, 4);
+	gt_btn_set_border_width(btn1,2);
+	gt_obj_add_event_cb(btn1, PressureLevelChange, GT_EVENT_TYPE_INPUT_RELEASED, "1");
+
+
+	/** btn2 */
+	btn2 = gt_btn_create(PressureNumSel_1);
+	gt_obj_set_pos(btn2, 240, 61);
+	gt_obj_set_size(btn2, 226, 60);
+	gt_btn_set_font_color(btn2, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn2, 32);
+	gt_btn_set_font_family_cn(btn2, 12);
+	gt_btn_set_font_family_en(btn2, 43);
+	gt_btn_set_font_family_fl(btn2, 54);
+	gt_btn_set_font_align(btn2, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn2, "525");
+	gt_btn_set_color_background(btn2, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn2, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn2,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn2, 4);
+	gt_btn_set_border_width(btn2,2);
+	gt_obj_add_event_cb(btn2, PressureLevelChange, GT_EVENT_TYPE_INPUT_RELEASED, "2");
+
+
+	/** btn3 */
+	btn3 = gt_btn_create(PressureNumSel_1);
+	gt_obj_set_pos(btn3, 10, 125);
+	gt_obj_set_size(btn3, 226, 60);
+	gt_btn_set_font_color(btn3, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn3, 32);
+	gt_btn_set_font_family_cn(btn3, 12);
+	gt_btn_set_font_family_en(btn3, 43);
+	gt_btn_set_font_family_fl(btn3, 54);
+	gt_btn_set_font_align(btn3, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn3, "900");
+	gt_btn_set_color_background(btn3, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn3, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn3,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn3, 4);
+	gt_btn_set_border_width(btn3,2);
+	gt_obj_add_event_cb(btn3, PressureLevelChange, GT_EVENT_TYPE_INPUT_RELEASED, "3");
+
+	#else
+
 	/** rect1 */
 	rect1 = gt_rect_create(PressureNumSel_1);
 	gt_obj_set_pos(rect1, 70, 65);
@@ -229,6 +255,7 @@ static void CreatePage1()
 	gt_label_set_text(lab11, "900");
 	gt_obj_set_inside(lab11, true);
 	gt_obj_set_bubble_notify(lab11, true);
+	#endif
 }
 
 	/*第一页*/
@@ -243,7 +270,7 @@ static void CreatePage1()
 	gt_label_set_font_family_fl(lab20, 50);
 	gt_label_set_font_align(lab20, GT_ALIGN_CENTER_MID);
 	gt_label_set_text(lab20, "1/3");
-	
+
 	/** rect1 */
 	rect1 = gt_rect_create(PressureNumSel_1);
 	gt_obj_set_pos(rect1, 70, 65);
@@ -320,7 +347,7 @@ static void CreatePage1()
 	gt_rect_set_fill(rect6, 1);
 	gt_rect_set_border(rect6, 0);
 	gt_obj_add_event_cb(rect6,PressureLevelChange,GT_EVENT_TYPE_INPUT_RELEASED,"6");
-	
+
 	/** lab1 */
 	lab1 = gt_label_create(rect1);
 	gt_obj_set_pos(lab1, 70, 65);
@@ -498,7 +525,7 @@ static void CreatePage2()
 	gt_rect_set_fill(rect12, 1);
 	gt_rect_set_border(rect12, 0);
 	gt_obj_add_event_cb(rect12,PressureLevelChange,GT_EVENT_TYPE_INPUT_RELEASED,"12");
-	
+
 	/** lab7 */
 	lab7 = gt_label_create(rect7);
 	gt_obj_set_pos(lab7, 70, 65);
@@ -512,7 +539,7 @@ static void CreatePage2()
 	gt_label_set_text(lab7, "600");
 	gt_obj_set_inside(lab7, true);
 	gt_obj_set_bubble_notify(lab7, true);
-	
+
 
 	/** lab8 */
 	lab8 = gt_label_create(rect8);
@@ -584,9 +611,9 @@ static void CreatePage2()
 	gt_label_set_text(lab12, "975");
 	gt_obj_set_inside(lab12, true);
 	gt_obj_set_bubble_notify(lab12, true);
-	
 
-	
+
+
 }
 static void CreatePage3()
 {
@@ -655,7 +682,7 @@ static void CreatePage3()
 	gt_label_set_text(lab14, "1125");
 	gt_obj_set_inside(lab14, true);
 	gt_obj_set_bubble_notify(lab14, true);
-	
+
 
 }
 #endif
@@ -666,7 +693,13 @@ gt_obj_st * gt_init_PressureNumSel(void)
 	PressureNumSel =  gt_obj_create(NULL);
 	my_set_obj_title(PressureNumSel,title[SystemSetting.langue][0]);
 	gt_screen_set_bgcolor(PressureNumSel, gt_color_hex(0x000000));
-	 
+	PressureNumSel_1 = NULL;
+	img1 = NULL;
+	btn1 = NULL;
+	btn2 = NULL;
+	btn3 = NULL;
+
+
 
 	PressureNumSel_1 =  gt_obj_create(PressureNumSel);
 	gt_obj_set_pos(PressureNumSel_1, 0, 0);
@@ -678,37 +711,37 @@ gt_obj_st * gt_init_PressureNumSel(void)
 	PressureNumSel_3 =  gt_obj_create(PressureNumSel);
 	gt_obj_set_pos(PressureNumSel_3, 0, 0);
 	gt_obj_set_size(PressureNumSel_3, 480, 270);
-	
+
 
 
 	/** svg1 */
 	svg1 = gt_img_create(PressureNumSel);
-	gt_obj_set_pos(svg1, 416, 68);
-	gt_obj_set_size(svg1, 50, 50);
-	gt_img_set_src(svg1, "f:img_65x65_arrow_circle_up_2_15.png");
+	gt_obj_set_pos(svg1, 410, 68);
+	gt_obj_set_size(svg1, 65, 65);
+	gt_img_set_src(svg1, "f:img_up_65x65.png");
 	gt_obj_add_event_cb(svg1, Page_Up, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
 	/** svg2 */
 	svg2 = gt_img_create(PressureNumSel);
-	gt_obj_set_pos(svg2, 417, 216);
-	gt_obj_set_size(svg2, 50, 50);
-	gt_img_set_src(svg2, "f:img_65x65_arrow_circle_down_2_16.png");
+	gt_obj_set_pos(svg2, 410, 216);
+	gt_obj_set_size(svg2, 65, 65);
+	gt_img_set_src(svg2, "f:img_down_65x65.png");
 	gt_obj_add_event_cb(svg2, Page_Down, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 	#endif
 
 	img1 = gt_img_create(PressureNumSel);
-	gt_obj_set_pos(img1, 0, 260);
-	gt_obj_set_size(img1, 60, 60);
-	gt_img_set_src(img1, "f:img_75x65_12_enter_left.png");
+	gt_obj_set_pos(img1, 0, 250);
+	gt_obj_set_size(img1, 75, 70);
+	gt_img_set_src(img1, "f:img_back_80x70.png");
 	gt_obj_add_event_cb(img1, back, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
-	
+
 	CreatePage1();
 	#if vp10pro
 	CreatePage2();
 	CreatePage3();
-	
+
 
 	gt_obj_set_visible(PressureNumSel_2,GT_INVISIBLE);
 	gt_obj_set_visible(PressureNumSel_3,GT_INVISIBLE);

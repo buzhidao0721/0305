@@ -20,6 +20,12 @@ extern "C" {
 #include "gt_obj.h"
 #include "gt_obj_class.h"
 #include "../core/gt_style.h"
+#include "../hal/gt_hal_fs.h"
+
+#if GT_USE_FILE_HEADER
+#include "../hal/gt_hal_file_header.h"
+#endif
+
 /* define ---------------------------------------------------------------*/
 
 
@@ -123,9 +129,49 @@ uint16_t gt_slider_get_step(gt_obj_st * slider);
  */
 void gt_slider_set_step(gt_obj_st * slider, uint16_t step);
 
+/**
+ * @brief Set tag image
+ *
+ * @param slider
+ * @param src image path
+ */
 void gt_slider_set_tag(gt_obj_st * slider, char * src);
+
+/**
+ * @brief Display the tag image directly with raw data
+ *
+ * @param slider slider object
+ * @param raw Raw data of the image
+ */
+// void gt_slider_set_tag_raw_data(gt_obj_st * slider, gt_color_img_raw_st * raw);
+
+#if GT_USE_FILE_HEADER
+void gt_slider_set_tag_by_file_header(gt_obj_st * slider, gt_file_header_param_st * fh);
+#endif
+
+#if GT_USE_DIRECT_ADDR
+/**
+ * @brief Display the tag image by direct address
+ *
+ * @param slider
+ * @param addr Direct address of the image
+ */
+void gt_slider_set_tag_by_direct_addr(gt_obj_st * slider, gt_addr_t addr);
+#endif
+
+#if GT_USE_DIRECT_ADDR_CUSTOM_SIZE
+/**
+ * @brief Display the tag image by custom size direct address
+ *
+ * @param slider
+ * @param dac Custom size direct address of the image
+ */
+void gt_slider_set_tag_by_custom_size_addr(gt_obj_st * slider, gt_direct_addr_custom_size_st * dac);
+#endif
+
 void gt_slider_set_tag_visible(gt_obj_st * slider, bool visible);
 void gt_slider_set_tag_size(gt_obj_st * slider , uint16_t size);
+
 
 /**
  * @brief Sets the thickness of the slider
@@ -169,6 +215,24 @@ void gt_slider_set_AB_repeat_remark_point(gt_obj_st * slider);
  */
 void gt_slider_unset_AB_repeat(gt_obj_st * slider);
 
+
+/**
+ * @brief  Set the slider to the touch mode
+ *
+ * @param slider
+ * @param touch_mode  0: default , 1 : pos can only be changed by swiping
+ */
+void gt_slider_set_touch_mode(gt_obj_st* slider, bool touch_mode);
+
+/**
+ * @brief Set the position range of the slider
+ *
+ * @param slider
+ * @param min       min value >= start pos  @ gt_slider_set_start_end
+ * @param max       max value <= end pos    @ gt_slider_set_start_end
+ *                  max value == min value means the slider is not limited
+ */
+void gt_slider_set_pos_range(gt_obj_st * slider, gt_size_t min, gt_size_t max);
 
 #endif  /** GT_CFG_ENABLE_SLIDER */
 

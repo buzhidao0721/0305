@@ -1,7 +1,7 @@
 .\objects\port.o: ..\freertos\source\portable\rvds\ARM_CM4F\port.c
 .\objects\port.o: ..\freertos\source\include\FreeRTOS.h
-.\objects\port.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stddef.h
-.\objects\port.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\port.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
+.\objects\port.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\port.o: ..\freertos\FreeRTOSConfig.h
 .\objects\port.o: ..\freertos\source\include\projdefs.h
 .\objects\port.o: ..\freertos\source\include\portable.h

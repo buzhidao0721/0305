@@ -36,8 +36,8 @@ typedef struct
 		uint16_t  					subdivide;      // 细分
 		uint16_t            speed;  				//速度
 		uint32_t  					force;       		//力矩
-		uint32_t  					s_count;				//电机步数
-		volatile float 			angle_1s;       //电机每走一步的角度
+		volatile uint32_t  					s_count;				//电机步数
+		volatile double 			angle_1s;       //电机每走一步的角度
 		volatile double 		anglesum;       //Angle角度和 sum 
 		DeviceType          device; 				//设备类型
 		//_Bool             dir;    				//方向
@@ -56,15 +56,17 @@ void TMC2226_set_force(uint32_t force);
 uint32_t TMC2226_speed2subdivide(uint32_t Speed,uint16_t *subdivide_num);
 uint16_t TMC2226_set_subdivide(uint32_t subdivide , uint16_t subdivide_num);
 void TMC2226_MotorRun(uint8_t Dir,uint8_t Cmd,uint32_t Speed);
+void TMC2226_SensorMotorRun(uint8_t Dir,uint8_t Cmd,uint32_t Speed);
 void TMC2226_MotorRun_TEMP(void);
 void TMC2226_MotorStop(void);
 void MotorCALIBRRun(uint32_t calib_num);
 static void Freq_to_Pr_Div(uint32_t Freq, uint32_t *tmr_pr, uint32_t *tmr_div);
+static void Freq_to_Pr_Div_(uint32_t Freq, uint32_t *tmr_pr, uint32_t *tmr_div,uint32_t speed);
 void set_calib_num(uint32_t calib_num);
 uint32_t get_calib_num(void);
 float calculate_motor_prestep_angle(uint32_t subdivide);
 void stepmotor_default_para_init(Motor_Control *motor_control_srtuct);
-
+void MotorSoftStart(uint8_t Dir, uint8_t Cmd, uint32_t TargetSpeed);
 
 
 

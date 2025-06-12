@@ -1,10 +1,10 @@
 .\objects\bsp_xpt2046.o: BSP\bsp_xpt2046.c
 .\objects\bsp_xpt2046.o: BSP\bsp_xpt2046.h
 .\objects\bsp_xpt2046.o: BSP\at32f403a_407_board.h
-.\objects\bsp_xpt2046.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\bsp_xpt2046.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\bsp_xpt2046.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\bsp_xpt2046.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\bsp_xpt2046.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\bsp_xpt2046.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\bsp_xpt2046.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\bsp_xpt2046.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\bsp_xpt2046.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h
@@ -39,7 +39,8 @@
 .\objects\bsp_xpt2046.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\bsp_xpt2046.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\bsp_xpt2046.o: .\APP\define.h
-.\objects\bsp_xpt2046.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+.\objects\bsp_xpt2046.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
 .\objects\bsp_xpt2046.o: BSP\touch.h
 .\objects\bsp_xpt2046.o: BSP\bsp_lcd_xmc.h
-.\objects\bsp_xpt2046.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\string.h
+.\objects\bsp_xpt2046.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
+.\objects\bsp_xpt2046.o: ..\mybsp\bsp_usb.h

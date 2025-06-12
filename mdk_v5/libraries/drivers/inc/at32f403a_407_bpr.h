@@ -130,6 +130,12 @@ typedef enum
   BPR_TAMPER_PIN_ACTIVE_LOW              = 0x01  /*!< tamper pin input active level is low */
 } bpr_tamper_pin_active_level_type;
 
+
+#define BKP_JUMP_FLAG                   0x5AA5
+#define BPR_JUMP_FLAG                   0x5AA5
+#define BOOTLOADER_ADDRESS              0x1FFFB000
+
+
 /**
   * @brief type define bpr register all
   */

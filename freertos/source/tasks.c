@@ -1365,7 +1365,7 @@ static void prvAddNewTaskToReadyList( TCB_t * pxNewTCB )
          * have put ourselves to sleep. */
         if( xAlreadyYielded == pdFALSE )
         {
-            portYIELD_WITHIN_API(); //»á½øÈëÕâÀï
+            portYIELD_WITHIN_API(); //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         }
         else
         {
@@ -2121,7 +2121,11 @@ void vTaskEndScheduler( void )
     xSchedulerRunning = pdFALSE;
     vPortEndScheduler();
 }
+
+
 /*----------------------------------------------------------*/
+
+
 
 void vTaskSuspendAll( void )
 {
@@ -2208,7 +2212,7 @@ void vTaskSuspendAll( void )
 #endif /* configUSE_TICKLESS_IDLE */
 /*----------------------------------------------------------*/
 
-BaseType_t xTaskResumeAll( void )  //»Ö¸´Ïß³Ìµ÷¶ÈµÄº¯Êý
+BaseType_t xTaskResumeAll( void )  //ï¿½Ö¸ï¿½ï¿½ß³Ìµï¿½ï¿½ÈµÄºï¿½ï¿½ï¿½
 {
     TCB_t * pxTCB = NULL;
     BaseType_t xAlreadyYielded = pdFALSE;

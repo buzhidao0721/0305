@@ -7,15 +7,20 @@
 gt_obj_st * Logo = NULL;
 static gt_obj_st * img1 = NULL;
 static gt_obj_st * clock1 = NULL;
-static gt_obj_st * timer2 = NULL;
 static gt_obj_st * head = NULL;
-gt_obj_st * RightVoltagevalue  =  NULL;
-gt_obj_st * RightTime  =  NULL;
-gt_obj_st * RightVoltagevalueimg  =  NULL;
-gt_obj_st * Rightwarning  =  NULL;
-gt_obj_st * content  =  NULL;
-//gt_obj_st * RightTime  =  NULL;
-
+gt_obj_st * RightVoltagevalue  =  NULL;				//电量百分比
+gt_obj_st * RightTime  =  NULL;						//时间
+gt_obj_st * RightVoltagevalueimg  =  NULL;			//电量图标
+gt_obj_st * Rightwarning  =  NULL;					//报警信息
+gt_obj_st * content  =  NULL;						//主菜单
+gt_obj_st * Mute  =  NULL;							//静音图标
+gt_obj_st * mute = NULL;							//静音信息
+gt_obj_st * BlackWarning = NULL;					//普通报警背景
+gt_obj_st * WhiteWarning= NULL;						//高级报警背景
+extern int AlarmPause;
+extern _Bool NewALARMFLAG;
+extern _Bool WarningFlag;							//报警暂停标志
+extern int warning;
 static const gt_scr_list_st gt_scr_list[]={
 	{GT_SCR_ID_HOME,gt_init_MainScreen},
 	{GT_SCR_ID_1,gt_init_ModeSelect}, 
@@ -26,7 +31,7 @@ static const gt_scr_list_st gt_scr_list[]={
 	{GT_SCR_ID_6,gt_init_SpeedMode},
 	{GT_SCR_ID_7,gt_init_TimeMode},
 	{GT_SCR_ID_8,gt_init_WeightMode},
-	{GT_SCR_ID_9,gt_init_SeqMode},
+	{GT_SCR_ID_9,gt_init_SeqMode1},
 	{GT_SCR_ID_10,gt_init_DripMode},
 	{GT_SCR_ID_11,NULL},
 	{GT_SCR_ID_12,NULL},
@@ -34,35 +39,35 @@ static const gt_scr_list_st gt_scr_list[]={
 	{GT_SCR_ID_14,NULL},
 	{GT_SCR_ID_15,NULL},
 	{GT_SCR_ID_16,gt_init_DrugChoice},
-	{GT_SCR_ID_17,gt_init_WeightMode2},//
-	{GT_SCR_ID_18,NULL},
+	{GT_SCR_ID_17,gt_init_WeightMode2},
+	{GT_SCR_ID_18,gt_init_SeqMode2},
 	{GT_SCR_ID_19,NULL},
 	{GT_SCR_ID_20,NULL},
 	{GT_SCR_ID_21,gt_init_ParamSetting2},
 	{GT_SCR_ID_22,gt_init_ParamSetting3},
-	{GT_SCR_ID_23,gt_init_ParamSetting4},
+	{GT_SCR_ID_23,NULL},
 	{GT_SCR_ID_24,gt_init_PressureNumSel},
 	{GT_SCR_ID_25,gt_init_PressureUnit},
 	{GT_SCR_ID_26,gt_init_PurgeSizeSetting},
 	{GT_SCR_ID_27,NULL},
 	{GT_SCR_ID_28,NULL},
 	{GT_SCR_ID_29,NULL},
-	{GT_SCR_ID_30,NULL},
+	{GT_SCR_ID_30,gt_init_TimeToday_KeyBoard},
 	{GT_SCR_ID_31,gt_init_SystemSetting2},
 	{GT_SCR_ID_32,gt_init_HistoryView},
 	{GT_SCR_ID_33,gt_init_Version},
 	{GT_SCR_ID_34,gt_init_NightSetting},
 	{GT_SCR_ID_35,NULL},
-	{GT_SCR_ID_36,NULL},
+	{GT_SCR_ID_36,gt_init_AutoCalibration},
 	{GT_SCR_ID_37,NULL},
 	{GT_SCR_ID_38,NULL},
 	{GT_SCR_ID_39,NULL},
 	{GT_SCR_ID_40,NULL},
 	{GT_SCR_ID_41,gt_init_Maintenance1_1},
 	{GT_SCR_ID_42,gt_init_Maintenance1_2},
-	{GT_SCR_ID_43,gt_init_Maintenance1_3},
-	{GT_SCR_ID_44,gt_init_Maintenance1_4},
-	{GT_SCR_ID_45,gt_init_Maintenance1_5},
+	{GT_SCR_ID_43,NULL},
+	{GT_SCR_ID_44,NULL},
+	{GT_SCR_ID_45,NULL},
 	{GT_SCR_ID_46,gt_init_Maintenance2_1},
 	{GT_SCR_ID_47,gt_init_Maintenance2_2},
 	{GT_SCR_ID_48,gt_init_DrugDelete},
@@ -81,18 +86,18 @@ static const gt_scr_list_st gt_scr_list[]={
 	{GT_SCR_ID_61,gt_init_AccuracyCalibrate2_1},
 	{GT_SCR_ID_62,gt_init_SensorMonitor},
 	{GT_SCR_ID_63,gt_init_DeleteHistory},
-	{GT_SCR_ID_64,gt_init_BootUp},
+	{GT_SCR_ID_64,NULL},
 	{GT_SCR_ID_65,gt_init_PowerOff},
-	{GT_SCR_ID_66,NULL},
-	{GT_SCR_ID_67,NULL},
-	{GT_SCR_ID_68,NULL},
-	{GT_SCR_ID_69,NULL},
-	{GT_SCR_ID_70,NULL},
-	{GT_SCR_ID_71,NULL},
-	{GT_SCR_ID_72,NULL},
+	{GT_SCR_ID_66,gt_init_InfusionSet},
+	{GT_SCR_ID_67,gt_init_DrugSet},
+	{GT_SCR_ID_68,gt_init_AccuracyCalibrate},
+	{GT_SCR_ID_69,gt_init_AutoAccuracyCalibrate1},
+	{GT_SCR_ID_70,gt_init_AutoAccuracyCalibrate2},
+	{GT_SCR_ID_71,gt_init_AutoAccuracyCalibrate3},
+	{GT_SCR_ID_72,gt_init_AutoAccuracyCalibrate4},
 	{GT_SCR_ID_73,NULL},
-	{GT_SCR_ID_74,NULL},
-	{GT_SCR_ID_75,NULL},
+	{GT_SCR_ID_74,gt_init_UltrasonicTesting},
+	{GT_SCR_ID_75,gt_init_System_Upgrade},
 	{GT_SCR_ID_76,NULL},
 	{GT_SCR_ID_77,NULL},
 	{GT_SCR_ID_78,NULL},
@@ -125,9 +130,41 @@ static const gt_scr_list_st gt_scr_list[]={
 static void btn_callback(gt_event_st * e){
 
     #if 1
+	if(GetAlarmLevel(ALARM_Message) == H_ALARM){
+
+		return;
+
+	}
+	else{
+		warning = 1;
+		if((80 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 100))
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_4_55x30.png");
+		else if((60 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 80))
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_3_55x30.png");
+		else if((40 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 60))
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_2_55x30.png");
+		else if((20 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 40))
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_1_55x30.png");
+		else if((5 <  sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 20))
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_0_55x30.png");
+		else if((0 <=  sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 5))
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_00_50x30.png");
+		else
+			gt_status_bar_custom_change_icon(RightVoltagevalueimg,"f:img_battery_5_55x30.png");
+		gt_status_bar_set_bg_color(gt_color_hex(0x000000));
+		gt_status_bar_set_font_color(gt_color_hex(0xffffff));  
+		gt_obj_set_visible(Mute,GT_INVISIBLE);
+		gt_obj_set_visible(mute,GT_INVISIBLE);
+		gt_obj_set_visible(BlackWarning,GT_INVISIBLE);
+		gt_obj_set_visible(WhiteWarning,GT_INVISIBLE);
+		gt_obj_set_visible(Rightwarning ,GT_INVISIBLE);
+		gt_obj_set_visible(content,GT_VISIBLE);
+	}
+
+
 
     if(JudgedYesNoAlarm(ALARM_NO_OPERATION))
-    {
+    { 
         InfusionNow.ReminderFlag=0;
         SetNoOperFunctionTimeAlarm(ParamSetting.NoOperationTime);
     }
@@ -143,36 +180,42 @@ static void btn_callback(gt_event_st * e){
         ClearLowAlarm();
     }*/
     
-    alarmflag=AlarmSoundSwitch(InfusionNow.glevel,JudgedYesNoAlarm(ALARM_BATTERY_DEPLETE)); //静音
-    
+    alarmflag=AlarmSoundSwitch(InfusionNow.glevel,JudgedYesNoAlarm(ALARM_BATTERY_DEPLETE)); //静音   灭灯
+    AlarmPause = 2;
     if(alarmflag!=4)
     {
         if(alarmflag==3)
         {
             CleargHintAlarm(); //清除提示信息
-			gt_obj_set_visible(gt_status_bar_right_add_icon("f:img_30x30_AudioPause.png"),GT_VISIBLE);
+			NewALARMFLAG = FALSE;
+			gt_obj_set_visible(Mute,GT_VISIBLE);
         }
         else if(alarmflag==5)
         {
             ClearLowAlarm();
-            gt_obj_set_visible(gt_status_bar_right_add_icon("f:img_30x30_AudioPause.png"),GT_VISIBLE);
+			NewALARMFLAG = FALSE;
+            gt_obj_set_visible(Mute,GT_VISIBLE);
         }
         
         #if wait
         SendMessage(hWnd,MSG_CLOSE,0,0);
         #endif
     }
-		gt_status_bar_set_bg_color(gt_color_hex(0x778899));
-		gt_status_bar_set_font_color(gt_color_hex(0xffffff));  
-		gt_obj_set_visible(gt_status_bar_right_add_icon("f:img_30x30_AudioPause.png"),GT_INVISIBLE);
-    #endif
+	
+	
+		#endif
 }
 
 
 /** 返回 */
 static void exitlogo(gt_event_st * e) {
-	
+
+	char buffer[50];
+
 	//喇叭、灯、蜂鸣器
+
+	
+	
 	WT588F_Send_Data(0x04);  //bi
 	led_on(ARM_RLED);
 	delay_ms(500);
@@ -189,80 +232,117 @@ static void exitlogo(gt_event_st * e) {
 
 	BeepStart();
 	led_off(ARM_YLED);
+	led_on(M4_RLED);
 	WT588F_Send_Data(0x04);
 
 	delay_ms(500);
 	BeepStop();
-
-	//gt_disp_stack_load_scr(gt_init_BootUp);
-// 	create_head();
+	led_off(M4_RLED);
 	
-// }
 
-// void create_head(gt_obj_st * obj,const char * str)
-// {
-	char buffer[50];
+	ObDefValue();
+	//gt_disp_stack_load_scr(gt_init_BootUp);
 
 	/** status_bar1 */
 	head = gt_status_bar_create(true);
 	gt_status_bar_set_height(50);
-	gt_status_bar_set_scale(120, 170, 120);
+	gt_status_bar_set_scale(200, 180, 110);
 	gt_status_bar_show_bg(true);
-	gt_status_bar_set_bg_color(gt_color_hex(0x778899));
+	gt_status_bar_set_bg_color(gt_color_hex(0x000000));
 	//strcpy(buffer,str);
 	//content = gt_status_bar_left_add_text(buffer,80);
-	content = gt_status_bar_left_add_text("主菜单",140);
 	
-	//gt_status_bar_left_change_text(content,str);
-	gt_status_bar_custom_add_icon("f:img_130x50_button120X50.png");
-	
- 	gt_obj_st * mute = gt_status_bar_custom_add_text("报警音暂停", 130);
+	if(SystemSetting.langue == Chinese)
+		content = gt_status_bar_left_add_text("主菜单",260);
+	else if(SystemSetting.langue == English)
+		content = gt_status_bar_left_add_text("Main Menu",260);
+	else if(SystemSetting.langue == Spanish)
+		content = gt_status_bar_left_add_text("Menú Principal",260);
+	else if(SystemSetting.langue == Chinese2)
+		content = gt_status_bar_left_add_text("主菜單",260);
+	else if(SystemSetting.langue == Portuguese)
+		content = gt_status_bar_left_add_text("Menu principal",260);
+
+	gt_label_set_auto_scroll_single_line(content,true);
+
+	// gt_status_bar_custom_add_icon("f:img_button_130x47.png");
+
+	if(SystemSetting.langue == Chinese)
+ 		mute = gt_status_bar_custom_add_text("报警音暂停", 140);
+	else if(SystemSetting.langue == English)
+ 		mute = gt_status_bar_custom_add_text("Audio Pause", 140);
+	else if(SystemSetting.langue == Spanish)
+ 		mute = gt_status_bar_custom_add_text("Pausa de Audio", 140);
+	else if(SystemSetting.langue == Chinese2)
+ 		mute = gt_status_bar_custom_add_text("報警音暫停", 140);
+	else if(SystemSetting.langue == Portuguese)
+ 		mute = gt_status_bar_custom_add_text("Pausa de alarme", 140);
+
 	gt_obj_set_visible(mute ,GT_INVISIBLE);
-	gt_obj_set_visible(gt_status_bar_custom_add_icon("f:img_130x50_button120X50.png") ,GT_INVISIBLE);
-	gt_status_bar_custom_find_by("报警音暂停");
-	gt_obj_add_event_cb(mute, btn_callback, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	gt_obj_set_pos(mute,2,0);
+	BlackWarning = gt_status_bar_custom_add_icon("f:img_BlackWarning_135x48.png");
+	WhiteWarning = gt_status_bar_custom_add_icon("f:img_WhiteWarning_135x50.png");
+	gt_obj_set_pos(BlackWarning,2,0);
+	gt_obj_set_pos(WhiteWarning,2,0);
+	gt_obj_set_visible(BlackWarning,GT_INVISIBLE);
+	gt_obj_set_visible(WhiteWarning,GT_INVISIBLE);
+	//gt_obj_set_visible(gt_status_bar_custom_add_icon("f:img_button_130x47.png") ,GT_INVISIBLE);
+	gt_obj_add_event_cb(BlackWarning, btn_callback, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	gt_obj_add_event_cb(WhiteWarning, btn_callback, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
-	//gt_status_bar_left_add_text("报警音暂停", 120);
-	Rightwarning = gt_status_bar_custom_add_text("网电源脱落",150);
-	gt_obj_set_pos(Rightwarning,135,0);
+
+	if(SystemSetting.langue == Chinese)
+		Rightwarning = gt_status_bar_custom_add_text("网电源脱落",150);
+	else if(SystemSetting.langue == English)
+		Rightwarning = gt_status_bar_custom_add_text("No AC Power",150);
+	else if(SystemSetting.langue == Spanish)
+		Rightwarning = gt_status_bar_custom_add_text("Sin Fuente de CA",150);
+	else if(SystemSetting.langue == Chinese2)
+		Rightwarning = gt_status_bar_custom_add_text("網電源脫落",150);
+	else if(SystemSetting.langue == Portuguese)
+		Rightwarning = gt_status_bar_custom_add_text("Sem alimentação eletrica",150);
+
+	gt_obj_set_pos(Rightwarning,137,0);
 	gt_obj_set_visible(Rightwarning,GT_INVISIBLE);
-
-	sprintf(buffer,"%d%%%%",sensorpack.voltagevalue);
-	//RightVoltagevalue = gt_status_bar_right_add_text(buffer, 50);
-	RightVoltagevalue = gt_status_bar_custom_add_text(buffer, 50);
-	gt_obj_set_pos(RightVoltagevalue,430,5);
+	snprintf(buffer,sizeof(buffer),"%d%%%%",sensorpack.voltagevalue);
+	RightVoltagevalue = gt_status_bar_custom_add_text(buffer, 60);
+	gt_obj_set_pos(RightVoltagevalue,420,0);
 
     //电池电量百分比显示
  
 	if((80 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 100))
-        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_4.png");
+        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_4_55x30.png");
 	else if((60 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 80))
-        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_3.png");
+        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_3_55x30.png");
 	else if((40 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 60))
-        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_2.png");
+        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_2_55x30.png");
 	else if((20 < sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 40))
-        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_1.png");
-	else if((5 <=  sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 20))
-        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_0.png");
+        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_1_55x30.png");
+	else if((5 <  sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 20))
+        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_0_55x30.png");
 	else if((0 <=  sensorpack.voltagevalue)&&(sensorpack.voltagevalue <= 5))
-        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_00.png");
+        RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_00_50x30.png");
 	else
-		RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_65x35_battery_5.png");
+		RightVoltagevalueimg = gt_status_bar_custom_add_icon("f:img_battery_5_55x30.png");
 	gt_obj_set_pos(RightVoltagevalueimg,365,8);
-	gt_status_bar_custom_add_icon("f:img_30x30_AudioPause.png");
-	gt_obj_set_pos(gt_status_bar_custom_add_icon("f:img_30x30_AudioPause.png"),330,8);
-	gt_obj_set_visible(gt_status_bar_custom_add_icon("f:img_30x30_AudioPause.png"),GT_INVISIBLE);
-	//rtc_time_get();
-	sprintf(buffer,"%02d:%02d",calendar.hour,calendar.min);
+	Mute = gt_status_bar_custom_add_icon("f:img_AudioPause_30x30.png");
+	gt_obj_set_pos(Mute,330,8);
+	gt_obj_set_visible(Mute,GT_INVISIBLE);
+	rtc_time_get();
+	snprintf(buffer,sizeof(buffer),"%02d:%02d",calendar.hour,calendar.min);
 	//RightTime = gt_status_bar_right_add_text(buffer, 60);
 
-	RightTime = gt_status_bar_custom_add_text(buffer, 60);
-	gt_obj_set_pos(RightTime,270,5);
+	RightTime = gt_status_bar_custom_add_text(buffer, 70);
+	gt_obj_set_pos(RightTime,270,3);
 
 
 	gt_status_bar_set_font_size(24);
-	gt_status_bar_set_font_family_cn(GT_FAMILY_GBK_24_HT);
-	gt_status_bar_set_font_family_fl(50);
+	gt_status_bar_set_font_family_cn(11);
+	gt_status_bar_set_font_family_fl(53);
+	// if(SystemSetting.langue == Spanish ||SystemSetting.langue == Portuguese)	
+	// 	gt_status_bar_set_font_family_en(30);
+	// else
+	gt_status_bar_set_font_family_en(41);
 	gt_status_bar_set_font_gray(1);
 	gt_status_bar_set_font_color(gt_color_hex(0xffffff));
 	gt_status_bar_set_font_thick_cn(22);
@@ -272,47 +352,47 @@ static void exitlogo(gt_event_st * e) {
 	gt_scr_stack_set_home_scr_id(GT_SCR_ID_HOME,true);
 	gt_disp_stack_load_scr(GT_SCR_ID_HOME);
 
-
-
-
-
 }
 
 gt_obj_st * gt_init_Logo(void)
 {
 	Logo = gt_obj_create(NULL);
 	gt_screen_set_bgcolor(Logo, gt_color_hex(0x000000));
+	img1 = NULL;
+	clock1 = NULL;
+	head = NULL;
 
 	#if fydb
 	img1 = gt_img_create(Logo);
 	gt_obj_set_pos(img1, 0, 0);
 	gt_obj_set_size(img1, 480, 320);
-	gt_img_set_src(img1, "f:img_480x320_fydb.png");
+	gt_img_set_src(img1, "f:img_fydb_480x320.png");
 
 	#elif zhongke
 	/** img1 */
 	img1 = gt_img_create(Logo);
 	gt_obj_set_pos(img1, 0, 0);
 	gt_obj_set_size(img1, 480, 320);
-	gt_img_set_src(img1, "f:img_480x320_zhongke.png");
+	gt_img_set_src(img1,  "f:img_zhongke_480x320.png");
 	#elif yiye
 	/** img1 */
 	img1 = gt_img_create(Logo);
 	gt_obj_set_pos(img1, 0, 0);
 	gt_obj_set_size(img1, 480, 320);
-	gt_img_set_src(img1, "f:img_480x320_yiye.png");
+	gt_img_set_src(img1, "f:img_yiye_480x320.png");
 	#elif ansha
 	img1 = gt_img_create(Logo);
 	gt_obj_set_pos(img1, 0, 0);
 	gt_obj_set_size(img1, 480, 320);
-	gt_img_set_src(img1, "f:img_480x320_ansha.png");
+	gt_img_set_src(img1, "f:img_ansha_480x320.png");
 	#elif zhongxing_en
 	/** img1 */
 	img1 = gt_img_create(Logo);
 	gt_obj_set_pos(img1, 0, 0);
 	gt_obj_set_size(img1, 480, 320);
-	gt_img_set_src(img1, "f:img_480x320_zhongxing_en_vet.png");
+	gt_img_set_src(img1, "f:img_zhongxing_ch_480x320.png");
 	#endif
+
 
 	clock1 = gt_clock_create(Logo);
 	gt_obj_set_pos(clock1, 201, 150);
@@ -322,7 +402,7 @@ gt_obj_st * gt_init_Logo(void)
 	gt_clock_set_font_align(clock1, GT_ALIGN_LEFT);
 	gt_clock_set_alert_time(clock1, 0, 0, 0);
 	gt_clock_set_mode(clock1, GT_CLOCK_MODE_COUNTDOWN);
-	gt_clock_set_time(clock1, 00, 00, 02);
+	gt_clock_set_time(clock1, 00, 00, 01);
 	gt_clock_start(clock1);
 	gt_clock_set_alert_cb(clock1, exitlogo, NULL);
 	gt_obj_set_visible(clock1,GT_INVISIBLE);

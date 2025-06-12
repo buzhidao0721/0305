@@ -30,6 +30,8 @@ typedef struct
 
     double      Calibdata1;
 	double      Calibdata2;
+    double      Calib1;
+    double      Calib2;
     int         AD0;
 	int         AD40;
 	int         AD70;

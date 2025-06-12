@@ -35,22 +35,22 @@
 
 
 /* static functions -----------------------------------------------------*/
-static void _scroll_by_raw(gt_obj_st * obj, int32_t x, int32_t y) {
+static GT_ATTRIBUTE_RAM_TEXT void _scroll_by_raw(gt_obj_st * obj, int32_t x, int32_t y) {
     _gt_obj_set_process_scroll_xy(obj, x, y);
     gt_event_send(obj, GT_EVENT_TYPE_INPUT_SCROLL, NULL);
 }
 
-static void _scroll_by_x(void * obj, int32_t x) {
+static GT_ATTRIBUTE_RAM_TEXT void _scroll_by_x(void * obj, int32_t x) {
     _gt_obj_set_process_scroll_xy((gt_obj_st * )obj, x - ((gt_obj_st * )obj)->process_attr.scroll.x, 0);
     gt_event_send((gt_obj_st * )obj, GT_EVENT_TYPE_INPUT_SCROLL, NULL);
 }
 
-static void _scroll_by_y(void * obj, int32_t y) {
+static GT_ATTRIBUTE_RAM_TEXT void _scroll_by_y(void * obj, int32_t y) {
     _gt_obj_set_process_scroll_xy((gt_obj_st * )obj, 0, y - ((gt_obj_st * )obj)->process_attr.scroll.y);
     gt_event_send((gt_obj_st * )obj, GT_EVENT_TYPE_INPUT_SCROLL, NULL);
 }
 
-void _scroll_ready_cb(struct gt_anim_s * anim) {
+static GT_ATTRIBUTE_RAM_TEXT void _scroll_ready_cb(struct gt_anim_s * anim) {
     gt_event_send((gt_obj_st * )anim->tar, GT_EVENT_TYPE_INPUT_SCROLL_END, NULL);
 }
 
@@ -58,7 +58,6 @@ void _scroll_ready_cb(struct gt_anim_s * anim) {
 void gt_obj_scroll_to(struct gt_obj_s * obj, gt_size_t dx, gt_size_t dy, gt_anim_enable_et en)
 {
     GT_CHECK_BACK(obj);
-
     if (0 == dx && 0 == dy) {
         return;
     }
@@ -74,7 +73,13 @@ void gt_obj_scroll_to(struct gt_obj_s * obj, gt_size_t dx, gt_size_t dy, gt_anim
             int32_t d = gt_anim_speed_to_time(gt_disp_get_res_hor(NULL) >> 1, 0, dx);
             if (d < _SCROLL_ANIM_TIME_MIN) d = _SCROLL_ANIM_TIME_MIN;
             if (d > _SCROLL_ANIM_TIME_MAX) d = _SCROLL_ANIM_TIME_MAX;
-
+#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
+            if (GT_OBJ_FRAME_RATE_LOW == obj->frame_rate) {
+                d >>= 2;
+            } else if (GT_OBJ_FRAME_RATE_MIDDLE == obj->frame_rate) {
+                d >>= 1;
+            }
+#endif
             gt_anim_set_time(&anim, d);
             gt_anim_set_value(&anim, obj->process_attr.scroll.x, obj->process_attr.scroll.x + dx);
             gt_anim_set_exec_cb(&anim, _scroll_by_x);
@@ -86,7 +91,13 @@ void gt_obj_scroll_to(struct gt_obj_s * obj, gt_size_t dx, gt_size_t dy, gt_anim
             int32_t d = gt_anim_speed_to_time(gt_disp_get_res_ver(NULL) >> 1, 0, dy);
             if (d < _SCROLL_ANIM_TIME_MIN) d = _SCROLL_ANIM_TIME_MIN;
             if (d > _SCROLL_ANIM_TIME_MAX) d = _SCROLL_ANIM_TIME_MAX;
-
+#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
+            if (GT_OBJ_FRAME_RATE_LOW == obj->frame_rate) {
+                d >>= 2;
+            } else if (GT_OBJ_FRAME_RATE_MIDDLE == obj->frame_rate) {
+                d >>= 1;
+            }
+#endif
             gt_anim_set_time(&anim, d);
             gt_anim_set_value(&anim, obj->process_attr.scroll.y, obj->process_attr.scroll.y + dy);
             gt_anim_set_exec_cb(&anim, _scroll_by_y);
@@ -99,11 +110,7 @@ void gt_obj_scroll_to(struct gt_obj_s * obj, gt_size_t dx, gt_size_t dy, gt_anim
     gt_anim_del(obj, _scroll_by_x);
     gt_anim_del(obj, _scroll_by_y);
 
-    gt_event_send(obj, GT_EVENT_TYPE_INPUT_SCROLL_START, NULL);
-
     _scroll_by_raw(obj, dx, dy);
-
-    gt_event_send(obj, GT_EVENT_TYPE_INPUT_SCROLL_END, NULL);
 }
 
 void gt_obj_scroll_to_x(struct gt_obj_s * obj, gt_size_t x, gt_anim_enable_et en)
@@ -127,6 +134,40 @@ gt_size_t gt_obj_scroll_get_y(gt_obj_st * obj)
     return obj->process_attr.scroll.y;
 }
 
+void _gt_obj_scroll_internal(gt_obj_st * obj, gt_size_t offset_x, gt_size_t offset_y)
+{
+    gt_point_st * scroll = &obj->process_attr.scroll;
+    gt_size_t right = gt_obj_get_limit_right(obj) - (offset_x);
+    gt_size_t bottom = gt_obj_get_limit_bottom(obj) - (offset_y);
+
+    if (scroll->y > 0) {
+        scroll->y = 0;
+    } else if (bottom < 0 && scroll->y < bottom) {
+        scroll->y = bottom;
+    } else if (bottom >= 0) {
+        scroll->y = 0;
+    }
+
+    if (scroll->x > 0) {
+        scroll->x = 0;
+    } else if (right < 0 && scroll->x < right) {
+        scroll->x = right;
+    } else if (right >= 0) {
+        scroll->x = 0;
+    }
+    if (obj->process_attr.scroll_prev.x == scroll->x && obj->process_attr.scroll_prev.y == scroll->y) {
+        return;
+    }
+
+    _gt_obj_move_child_by(obj, scroll->x - obj->process_attr.scroll_prev.x, scroll->y - obj->process_attr.scroll_prev.y);
+    gt_disp_invalid_area(obj);
+    if (obj->process_attr.scroll_prev.x != scroll->x) {
+        obj->process_attr.scroll_prev.x = scroll->x;
+    }
+    if (obj->process_attr.scroll_prev.y != scroll->y) {
+        obj->process_attr.scroll_prev.y = scroll->y;
+    }
+}
 
 
 /**

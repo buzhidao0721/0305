@@ -5,7 +5,7 @@
 
 static _Bool infusionNodeIsObtain(InfusionNode_t * node);
 
- struct infusionList* infusionlist;
+ struct infusionList* infusionlist = NULL;
 
 char tubename[30];
 char tubename1[30];
@@ -411,6 +411,9 @@ void createInfusionLib()
     InfusionNode_t *newnode1 =(InfusionNode_t *)malloc(sizeof(InfusionNode_t));
     InfusionNode_t *newnode2 =(InfusionNode_t *)malloc(sizeof(InfusionNode_t));
     InfusionNode_t *newnode3 =(InfusionNode_t *)malloc(sizeof(InfusionNode_t));
+    InfusionNode_t *newnode4 =(InfusionNode_t *)malloc(sizeof(InfusionNode_t));
+    InfusionNode_t *newnode5 =(InfusionNode_t *)malloc(sizeof(InfusionNode_t));
+    InfusionNode_t *newnode6 =(InfusionNode_t *)malloc(sizeof(InfusionNode_t));
    // InfusionNode_t newnode3;
     InfusionNodeMessage message;
 
@@ -422,15 +425,15 @@ void createInfusionLib()
 
     newnode1->message = message;
     newnode1->nextnode = NULL;
-    newnode1->message.AD0 =18530;
-    newnode1->message.AD40=18826;
-    newnode1->message.AD70= 19166;
-    newnode1->message.AD120=19592;
+    newnode1->message.AD0 =17192;
+    newnode1->message.AD40=17423;
+    newnode1->message.AD70= 17718;
+    newnode1->message.AD120=18014;
     newnode1->message.P40 = 40;
     newnode1->message.P70 = 70;
     newnode1->message.P120 = 120;
-    newnode1->message.Calibdata1=7.48;
-    newnode1->message.Calibdata2=7.21;
+    newnode1->message.Calibdata1=8.16;
+    newnode1->message.Calibdata2=7.95;
     addInfusionNode(newnode1,false);
     
     strcpy(message.ch_name,"洁瑞");
@@ -440,34 +443,88 @@ void createInfusionLib()
     strcpy(message.ch2_name,"WEGO");
     newnode2->message = message;
     newnode2->nextnode = NULL;
-    newnode2->message.AD0 =18530;
-    newnode2->message.AD40=18826;
-    newnode2->message.AD70= 19166;
-    newnode2->message.AD120=19592;
+    newnode2->message.AD0 =16450;
+    newnode2->message.AD40=16794;
+    newnode2->message.AD70= 16972;
+    newnode2->message.AD120=17237;
     newnode2->message.P40 = 40;
     newnode2->message.P70 = 70;
     newnode2->message.P120 = 120;
-    newnode2->message.Calibdata1=7.48;
-    newnode2->message.Calibdata2=7.21;
+    newnode2->message.Calibdata1=8.04;
+    newnode2->message.Calibdata2=7.38;
     addInfusionNode(newnode2,false);
 
-    strcpy(message.ch_name,"宏达");
+    strcpy(message.ch_name,"洪达");
     strcpy(message.en_name,"HONGDA");
     strcpy(message.es_name,"HONGDA");
     strcpy(message.pu_name,"HONGDA");
     strcpy(message.ch2_name,"HONGDA");
     newnode3->message = message;
     newnode3->nextnode = NULL;
-    newnode3->message.AD0 =18530;
-    newnode3->message.AD40=18826;
-    newnode3->message.AD70= 19166;
-    newnode3->message.AD120=19592;
+    newnode3->message.AD0 =16679;
+    newnode3->message.AD40=16839;
+    newnode3->message.AD70= 17055;
+    newnode3->message.AD120=17470;
     newnode3->message.P40 = 40;
     newnode3->message.P70 = 70;
     newnode3->message.P120 = 120; 
-    newnode3->message.Calibdata1=7.48;
-    newnode3->message.Calibdata2=7.21;
-    addInfusionNode(newnode3,TRUE);	
+    newnode3->message.Calibdata1=7.69;
+    newnode3->message.Calibdata2=8.51;
+    addInfusionNode(newnode3,false);	
+
+    strcpy(message.ch_name,"自定义1");
+    strcpy(message.en_name,"Brand1");
+    strcpy(message.es_name,"Marca1");
+    strcpy(message.pu_name,"Marca1");
+    strcpy(message.ch2_name,"自訂1");
+    newnode4->message = message;
+    newnode4->nextnode = NULL;
+    newnode4->message.AD0 =18530;
+    newnode4->message.AD40=18826;
+    newnode4->message.AD70= 19166;
+    newnode4->message.AD120=19592;
+    newnode4->message.P40 = 40;
+    newnode4->message.P70 = 70;
+    newnode4->message.P120 = 120; 
+    newnode4->message.Calibdata1=7.48;
+    newnode4->message.Calibdata2=7.21;
+    addInfusionNode(newnode4,false);	
+
+    strcpy(message.ch_name,"自定义2");
+    strcpy(message.en_name,"Brand2");
+    strcpy(message.es_name,"Marca2");
+    strcpy(message.pu_name,"Marca2");
+    strcpy(message.ch2_name,"自訂2");
+    newnode5->message = message;
+    newnode5->nextnode = NULL;
+    newnode5->message.AD0 =18530;
+    newnode5->message.AD40=18826;
+    newnode5->message.AD70= 19166;
+    newnode5->message.AD120=19592;
+    newnode5->message.P40 = 40;
+    newnode5->message.P70 = 70;
+    newnode5->message.P120 = 120; 
+    newnode5->message.Calibdata1=7.48;
+    newnode5->message.Calibdata2=7.21;
+    addInfusionNode(newnode5,false);	
+
+    strcpy(message.ch_name,"自定义3");
+    strcpy(message.en_name,"Brand3");
+    strcpy(message.es_name,"Marca3");
+    strcpy(message.pu_name,"Marca3");
+    strcpy(message.ch2_name,"自訂3");
+    newnode6->message = message;
+    newnode6->nextnode = NULL;
+    newnode6->message.AD0 =18530;
+    newnode6->message.AD40=18826;
+    newnode6->message.AD70= 19166;
+    newnode6->message.AD120=19592;
+    newnode6->message.P40 = 40;
+    newnode6->message.P70 = 70;
+    newnode6->message.P120 = 120; 
+    newnode6->message.Calibdata1=7.48;
+    newnode6->message.Calibdata2=7.21;
+    addInfusionNode(newnode6,TRUE);	
 }
 
 

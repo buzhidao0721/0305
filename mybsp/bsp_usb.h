@@ -16,10 +16,12 @@ void usb_msc_cdc_config(void);
 void usb_cdc_test(void);
 void usb_cbc_send_data_test(void);
 void usb_print(const char *format, ...);
+void usb_input(const char *format, ...);
 void usb_dis_connect(void);
 	
 void usb_hardware_connect_init(void);
-void usb_config_process(void);
+void usb_config_process_history(void);
+void usb_config_process_bootload(void);
 
 #ifdef __cplusplus
 }

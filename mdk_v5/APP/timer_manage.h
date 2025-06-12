@@ -10,7 +10,6 @@ extern "C" {
 #include "at32f403a_407.h"
 #include "clock_manage.h"
 /* exported functions ------------------------------------------------------- */
-void tmr3_init(void);
 void tmr4_init(void);
 void tmr5_init(void);
 void tmr12_init(enum CLOCK_WHICH clock_which );

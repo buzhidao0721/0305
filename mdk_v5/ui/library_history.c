@@ -12,8 +12,6 @@
 //用链表的形式做 (结构体)
 
 
-
-
 const RecordEv recordEv[5][92]={
 	{
 	/*******************动作*******************************************/
@@ -131,19 +129,19 @@ const RecordEv recordEv[5][92]={
 	EA_Add,			             "Add",
 	/*******************描述*******************************************/	
 	Ev_Startup,				     "Start up",
-    Ev_EntMODE,	     		     "",
-	Ev_EntSpeed,				 "",
-	Ev_EntTime, 				 "",
-	Ev_EntWeight,				 "",
-	Ev_EntSequential,			 "",
-    Ev_EntDrip,				     "",
-	Ev_EntDruglib,               "",
-	Ev_SystemSetting,            "",
-	Ev_General,                  "",
-	Ev_Maintenance1,             "",
-    Ev_Maintenance2,             "",
-	Ev_EntBolus,				 "",		
-	Ev_EntExhaust,				 "", 		
+    Ev_EntMODE,	     		     "Enter mode selection",
+	Ev_EntSpeed,				 "Enter speed mode",
+	Ev_EntTime, 				 "Enter time mode",
+	Ev_EntWeight,				 "Enter weight mode",
+	Ev_EntSequential,			 "Enter sequence mode",
+    Ev_EntDrip,				     "Enter titration mode",
+	Ev_EntDruglib,               "Enter drug library",
+	Ev_SystemSetting,            "Enter system settings",
+	Ev_General,                  "Enter infusion settings",
+	Ev_Maintenance1,             "Enter system maintenance 8888",
+    Ev_Maintenance2,             "Enter system maintenance 6686",
+	Ev_EntBolus,				 "Enter fast menu",		
+	Ev_EntExhaust,				 "Enter vent menu", 		
 	Ev_SetSpeed,				 "Rate:",
 	Ev_SetTime, 				 "Time:",
 	Ev_SetLiquid,				 "Liquid:",
@@ -187,18 +185,18 @@ const RecordEv recordEv[5][92]={
 	Ev_PressureAdjust,			 "Pressure Calibration",
 	Ev_RecoverSet,				 "Restore Factory Default",
 	Ev_MaxSpeed, 		    	 "Max Rate",
-	Ev_NetworkDown, 			 "",
+	Ev_NetworkDown, 			 "Network power failure alarm",
 	Ev_BolusSpeed,				 "Bolus Rate:",
 	Ev_BolusQuantity,			 "Bolus VTBI:",
 	Ev_BolusTime,				 "Bolus Time",
 	Ev_ExhaustSpeed,			 "Purge Rate",
-	Ev_SpeedERRALARM,			 "",
-	Ev_CleSpeedEALARM,			 "",
-	Ev_ELELowALARM, 			 "",
-	Ev_CleELELowALARM,			 "",
+	Ev_SpeedERRALARM,			 "Speed error alarm",
+	Ev_CleSpeedEALARM,			 "Clear speed error alarm",
+	Ev_ELELowALARM, 			 "Low battery alarm",
+	Ev_CleELELowALARM,			 "Clear low battery alarm",
 	Ev_ChokeALARM,				 "Upstream Occlusion",
-	Ev_CleChokeALARM,			 "",
-	Ev_CleOverALARM,			 "",
+	Ev_CleChokeALARM,			 "Clear blockage alarm",
+	Ev_CleOverALARM,			 "Clear completion alarm",
 	Ev_EnterBlous,				 "to manual bolus.",
 	Ev_AutoBlous,				 "Auto Bolus",
 	Ev_ExitBlous,				 "Stop Bolus",
@@ -228,19 +226,19 @@ const RecordEv recordEv[5][92]={
 	EA_Add,			             "Agregar",
 	/*******************描述*******************************************/	
 	Ev_Startup,				     "Encender",
-    Ev_EntMODE,	     		     "",
-	Ev_EntSpeed,				 "",
-	Ev_EntTime, 				 "",
-	Ev_EntWeight,				 "",
-	Ev_EntSequential,			 "",
-    Ev_EntDrip,				     "",
-	Ev_EntDruglib,               "",
-	Ev_SystemSetting,            "",
-	Ev_General,                  "",
-	Ev_Maintenance1,             "",
-    Ev_Maintenance2,             "",
-	Ev_EntBolus,				 "",		
-	Ev_EntExhaust,				 "", 		
+    Ev_EntMODE,	     		     "Entrar en selección de modo",
+	Ev_EntSpeed,				 "Entrar en modo de velocidad",
+	Ev_EntTime, 				 "Entrar en modo de tiempo",
+	Ev_EntWeight,				 "Entrar en modo de peso",
+	Ev_EntSequential,			 "Entrar en modo secuencial",
+    Ev_EntDrip,				     "Entrar en modo de titulación",
+	Ev_EntDruglib,               "Entrar en biblioteca de medicamentos",
+	Ev_SystemSetting,            "Entrar en configuraciones del sistema",
+	Ev_General,                  "Entrar en configuraciones de infusión",
+	Ev_Maintenance1,             "Entrar en mantenimiento del sistema 8888",
+    Ev_Maintenance2,             "Entrar en mantenimiento del sistema 6686",
+	Ev_EntBolus,				 "Entrar en menú rápido",		
+	Ev_EntExhaust,				 "Entrar en menú de ventilación", 		
 	Ev_SetSpeed,				 "Velocidad:",
 	Ev_SetTime, 				 "Tiempo:",
 	Ev_SetLiquid,				 "Líquido:",
@@ -284,18 +282,18 @@ const RecordEv recordEv[5][92]={
 	Ev_PressureAdjust,			 "Calibración de Presión",
 	Ev_RecoverSet,				 "Restaurar la Fábrica Predeterminada",
 	Ev_MaxSpeed, 		    	 "Tasa máxima",  	
-	Ev_NetworkDown, 			 "",   
+	Ev_NetworkDown, 			 "Alarma de fallo de alimentación de red",   
 	Ev_BolusSpeed,				 "Tasa de Dolo:",
 	Ev_BolusQuantity,			 "VTBI de Dolo:", 
 	Ev_BolusTime,				 "Tiempo de Bolo",	
 	Ev_ExhaustSpeed,			 "Tasa de Purga",				
-	Ev_SpeedERRALARM,			 "",
-	Ev_CleSpeedEALARM,			 "",
-	Ev_ELELowALARM, 			 "",	
-	Ev_CleELELowALARM,			 "", 
+	Ev_SpeedERRALARM,			 "Alarma de error de velocidad",
+	Ev_CleSpeedEALARM,			 "Eliminar alarma de error de velocidad",
+	Ev_ELELowALARM, 			 "Alarma de batería baja",	
+	Ev_CleELELowALARM,			 "Eliminar alarma de batería baja", 
 	Ev_ChokeALARM,				 "Oclusión Aguas Arriba",
-	Ev_CleChokeALARM,			 "",
-	Ev_CleOverALARM,			 "",
+	Ev_CleChokeALARM,			 "Eliminar alarma de bloqueo",
+	Ev_CleOverALARM,			 "Eliminar alarma de finalización",
 	Ev_EnterBlous,				 "al bolo Manual.",
 	Ev_AutoBlous,				 "Bolo Auto",
 	Ev_ExitBlous,				 "Parar el Bolo",
@@ -325,19 +323,19 @@ const RecordEv recordEv[5][92]={
 	EA_Add,			             "增加",
 	/*******************描述*******************************************/	
 	Ev_Startup,				     "開機",
-    Ev_EntMODE,	     		     "",
-	Ev_EntSpeed,				 "",
-	Ev_EntTime, 				 "",
-	Ev_EntWeight,				 "",
-	Ev_EntSequential,			 "",
-    Ev_EntDrip,				     "",
-	Ev_EntDruglib,               "",
-	Ev_SystemSetting,            "",
-	Ev_General,                  "",
-	Ev_Maintenance1,             "",
-    Ev_Maintenance2,             "",
-	Ev_EntBolus,				 "",		
-	Ev_EntExhaust,				 "", 		
+    Ev_EntMODE,	     		     "進入模式選擇",
+	Ev_EntSpeed,				 "進入速度模式",
+	Ev_EntTime, 				 "進入時間模式",
+	Ev_EntWeight,				 "進入體重模式",
+	Ev_EntSequential,			 "進入序列模式",
+    Ev_EntDrip,				     "進入滴定模式",
+	Ev_EntDruglib,               "進入藥品庫",
+	Ev_SystemSetting,            "進入系統設定",
+	Ev_General,                  "進入輸注設定",
+	Ev_Maintenance1,             "進入系統維護8888",
+    Ev_Maintenance2,             "進入系統維護6686",
+	Ev_EntBolus,				 "進入快進菜單",		
+	Ev_EntExhaust,				 "進入排氣菜單", 		
 	Ev_SetSpeed,				 "速度為:",
 	Ev_SetTime, 				 "時間為:",
 	Ev_SetLiquid,				 "液量為:",
@@ -381,18 +379,18 @@ const RecordEv recordEv[5][92]={
 	Ev_PressureAdjust,			 "壓力校準",
 	Ev_RecoverSet,				 "恢復廠家設置",
 	Ev_MaxSpeed, 		    	 "最大速度",  	
-	Ev_NetworkDown, 			 "",   
+	Ev_NetworkDown, 			 "網電掉電警報",   
 	Ev_BolusSpeed,				 "快進速度為:",
 	Ev_BolusQuantity,			 "快進待入量為:", 
 	Ev_BolusTime,				 "快進時間",	
 	Ev_ExhaustSpeed,			 "排氣速度",				
-	Ev_SpeedERRALARM,			 "",
-	Ev_CleSpeedEALARM,			 "",
-	Ev_ELELowALARM, 			 "",	
-	Ev_CleELELowALARM,			 "", 
+	Ev_SpeedERRALARM,			 "速度錯誤警報",
+	Ev_CleSpeedEALARM,			 "清除速度錯誤警報",
+	Ev_ELELowALARM, 			 "電量低警報",	
+	Ev_CleELELowALARM,			 "清除電量低警報", 
 	Ev_ChokeALARM,				 "上阻塞",
-	Ev_CleChokeALARM,			 "",
-	Ev_CleOverALARM,			 "",
+	Ev_CleChokeALARM,			 "清除阻塞警報",
+	Ev_CleOverALARM,			 "清除完成警報",
 	Ev_EnterBlous,				 "開始手動快進",
 	Ev_AutoBlous,				 "自動快進",
 	Ev_ExitBlous,				 "停止快進",
@@ -423,19 +421,19 @@ const RecordEv recordEv[5][92]={
 	EA_Add,			             "Adicionar",
 	/*******************描述*******************************************/	
 	Ev_Startup,				     "Começar",
-    Ev_EntMODE,	     		     "",
-	Ev_EntSpeed,				 "",
-	Ev_EntTime, 				 "",
-	Ev_EntWeight,				 "",
-	Ev_EntSequential,			 "",
-    Ev_EntDrip,				     "",
-	Ev_EntDruglib,               "",
-	Ev_SystemSetting,            "",
-	Ev_General,                  "",
-	Ev_Maintenance1,             "",
-    Ev_Maintenance2,             "",
-	Ev_EntBolus,				 "",		
-	Ev_EntExhaust,				 "", 		
+    Ev_EntMODE,	     		     "Entrar na seleção de modo",
+	Ev_EntSpeed,				 "Entrar no modo de velocidade",
+	Ev_EntTime, 				 "Entrar no modo de tempo",
+	Ev_EntWeight,				 "Entrar no modo de peso",
+	Ev_EntSequential,			 "Entrar no modo sequencial",
+    Ev_EntDrip,				     "Entrar no modo de titulação",
+	Ev_EntDruglib,               "Entrar na biblioteca de medicamentos",
+	Ev_SystemSetting,            "Entrar nas configurações do sistema",
+	Ev_General,                  "Entrar nas configurações de infusão",
+	Ev_Maintenance1,             "Entrar na manutenção do sistema 8888",
+    Ev_Maintenance2,             "Entrar na manutenção do sistema 6686",
+	Ev_EntBolus,				 "Entrar no menu rápido",		
+	Ev_EntExhaust,				 "Entrar no menu de ventilação", 		
 	Ev_SetSpeed,				 "Taxa:",
 	Ev_SetTime, 				 "Tempo:",
 	Ev_SetLiquid,				 "Liquido:",
@@ -479,18 +477,18 @@ const RecordEv recordEv[5][92]={
 	Ev_PressureAdjust,			 "Pressão de calibração",
 	Ev_RecoverSet,				 "Restaurar padrão de fábrica",
 	Ev_MaxSpeed, 		    	 "Taxa máxima",
-	Ev_NetworkDown, 			 "",
+	Ev_NetworkDown, 			 "Alarme de falha de energia da rede",
 	Ev_BolusSpeed,				 "Taxa de Bolus:",
 	Ev_BolusQuantity,			 "VTBI Bolus:",
 	Ev_BolusTime,				 "Tempo de Bolus",
 	Ev_ExhaustSpeed,			 "Taxa de Purga",
-	Ev_SpeedERRALARM,			 "Oclusão a montante",
-	Ev_CleSpeedEALARM,			 "",
-	Ev_ELELowALARM, 			 "",
-	Ev_CleELELowALARM,			 "",
+	Ev_SpeedERRALARM,			 "Alarme de erro de velocidade",
+	Ev_CleSpeedEALARM,			 "Limpar alarme de erro de velocidade",
+	Ev_ELELowALARM, 			 "Alarme de bateria fraca",
+	Ev_CleELELowALARM,			 "Limpar alarme de bateria fraca",
 	Ev_ChokeALARM,				 "Oclusão a montante",
-	Ev_CleChokeALARM,			 "",
-	Ev_CleOverALARM,			 "",
+	Ev_CleChokeALARM,			 "Limpar alarme de obstrução",
+	Ev_CleOverALARM,			 "Limpar alarme de conclusão",
 	Ev_EnterBlous,				 "para bolus manual.",
 	Ev_AutoBlous,				 "Auto Bolus",
 	Ev_ExitBlous,				 "Para Bolus",
@@ -506,7 +504,7 @@ const RecordEv recordEv[5][92]={
 
 
 
-static struct historyList* list;
+static struct historyList* list = NULL;
 
 char historyname1[30];
 char historyname2[30];
@@ -536,13 +534,13 @@ char historyData5[30];
 void destroyHistoryList()
 {
 	//读取历史记录 计数值
-	flash_read(ParamSetting_Flash_ADDRESS_START,(uint16_t *)&ParamSetting,sizeof(Param_SettingType)/2);
+	flash_read(HistoryNumber_Flash_ADDRESS_START,(uint16_t *)&HistoryNumber,sizeof(History_NumberType)/2);
 	
 	//将historynumber置0
-    ParamSetting.historynumber = 0; //更新历史记录数据写入flash
+    HistoryNumber.historynumber = 0; //更新历史记录数据写入flash
 	ParamSetting.history_full_flag = 0;
 	
-	flash_write(ParamSetting_Flash_ADDRESS_START,(uint16_t *)&ParamSetting,sizeof(Param_SettingType)/2);
+	flash_write(HistoryNumber_Flash_ADDRESS_START,(uint16_t *)&HistoryNumber,sizeof(History_NumberType)/2);
 		
 }
 
@@ -567,25 +565,27 @@ void destroyHistoryList()
 
 void history_write_to_flash(HistoryNodeMessage* message)
 {
-     //更新时间
-	 rtc_time_get();
+	//更新时间
+	rtc_time_get();
 
-	 //读取历史记录 计数值
-	 flash_read(ParamSetting_Flash_ADDRESS_START,(uint16_t *)&ParamSetting,sizeof(Param_SettingType)/2);
+	//读取历史记录 计数值
+	flash_read(HistoryNumber_Flash_ADDRESS_START,(uint16_t *)&HistoryNumber,sizeof(History_NumberType)/2);
 	
-	if(ParamSetting.historynumber == History_max_num){ //读取的计数值满了  存储0-19
+	if(HistoryNumber.historynumber == History_max_num){ //读取的计数值满了  存储0-19
 		
-	   ParamSetting.historynumber = 0;
-	   ParamSetting.history_full_flag = 1; //历史记录满标志位
+	    //ParamSetting.historynumber = 0;
+	   	ParamSetting.history_full_flag = 1; //历史记录满标志位
 	}
 	
 	//更新历史记录
-    spiflash_write((uint8_t *)message,History_Flash_ADDRESS_Start+sizeof(HistoryNodeMessage)*ParamSetting.historynumber,sizeof(HistoryNodeMessage));
+    spiflash_write((uint8_t *)message,History_Flash_ADDRESS_Start+sizeof(HistoryNodeMessage)*HistoryNumber.historynumber,sizeof(HistoryNodeMessage));
 	
 	//更新历史记录计数值
-    ParamSetting.historynumber ++; //更新历史记录数据写入flash
+    HistoryNumber.historynumber ++; //更新历史记录数据写入flash
 	
-	flash_write(ParamSetting_Flash_ADDRESS_START,(uint16_t *)&ParamSetting,sizeof(Param_SettingType)/2);
+	flash_write(HistoryNumber_Flash_ADDRESS_START,(uint16_t *)&HistoryNumber,sizeof(History_NumberType)/2);
+	
+	for(int i = 0; i<=120; i++);
 }
 
 
@@ -599,72 +599,94 @@ void history_info_langue(char* Historytime,char* Historyname_O,char* Historyname
 
 	if(SystemSetting.langue==Chinese)
 	{
-		sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		snprintf(buffer,sizeof(buffer),"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		// sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
 		strcpy(Historytime,buffer);
-		strcpy(Historyname_O,message->ch_name1);   
-		strcpy(Historyname_T,message->ch_name2); 
+		strcpy(Historyname_O,message->ch_name1);
+		strcpy(Historyname_T,message->ch_name2);
 		if(*message->Data){
-			sprintf(buffer,"%s",message->Data);
+			snprintf(buffer,sizeof(buffer),"%s",message->Data);
+			// sprintf(buffer,"%s",message->Data);
 			strcpy(historyData,buffer);
 		}
 	}
 	else if(SystemSetting.langue==English)
 	{
-		sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		snprintf(buffer,sizeof(buffer),"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		// sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
 		strcpy(Historytime,buffer);
 		strcpy(Historyname_O,message->en_name1);   
 		strcpy(Historyname_T,message->en_name2); 
 		if(*message->Data){
-		sprintf(buffer,"%s",message->Data);
+			snprintf(buffer,sizeof(buffer),"%s",message->Data);
 			strcpy(historyData,buffer);
 		}
 	}
 	else if(SystemSetting.langue==Spanish)
 	{
-			sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		snprintf(buffer,sizeof(buffer),"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
 		strcpy(Historytime,buffer);
 		strcpy(Historyname_O,message->es_name1);   
 		strcpy(Historyname_T,message->es_name2); 
 		if(*message->Data){
-		sprintf(buffer,"%s",message->Data);
+			snprintf(buffer,sizeof(buffer),"%s",message->Data);
 			strcpy(historyData,buffer);
 		}
 	}
 	else if(SystemSetting.langue==Chinese2)
 	{
-			sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		snprintf(buffer,sizeof(buffer),"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
 		strcpy(Historytime,buffer);
 		strcpy(Historyname_O,message->ch2_name1);   
 		strcpy(Historyname_T,message->ch2_name2); 
 		if(*message->Data){
-		sprintf(buffer,"%s",message->Data);
+			snprintf(buffer,sizeof(buffer),"%s",message->Data);
 			strcpy(historyData,buffer);
 		}
 	}
 	else if(SystemSetting.langue==Portuguese) 
 	{
-			sprintf(buffer,"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
+		snprintf(buffer,sizeof(buffer),"%d/%d/%d %02d:%02d",message->TIME_DATA.year,message->TIME_DATA.mon,message->TIME_DATA.day,message->TIME_DATA.hour,message->TIME_DATA.min);
 		strcpy(Historytime,buffer);
 		strcpy(Historyname_O,message->pu_name1);   
 		strcpy(Historyname_T,message->pu_name2); 
 		if(*message->Data){
-		sprintf(buffer,"%s",message->Data);
+			snprintf(buffer,sizeof(buffer),"%s",message->Data);
 			strcpy(historyData,buffer);
 		}
 	}
 }
 
 
-
-
 HistoryNodeMessage HistoryNodeMessage_buff[5]= {0};
+
+extern uint32_t get_history_sg_nowpage(void);
+extern uint32_t get_history_sg_maxpage(void);
+extern uint32_t get_history_sg_surplus(void);
+
 
 //通过传入的page来获取5个历史数据
 void get_history_info(uint32_t history_info_page)
 {
-	for(int i=0;i<5;i++){
+	static uint32_t j;
+	
+	//判断当前page的总量  ，为第一个page时显示情况，为最后一个page时显示情况
+	if(get_history_sg_nowpage() == get_history_sg_maxpage())
+	{	  
+       j = 	get_history_sg_surplus();
+		
+	}else{
+	
+	   j = 5;
+	}
+
+	for(int i=0;i<j;i++){
+		
+	  //usb_print("spi flash read start\r\n");
 		
 	  spiflash_read((uint8_t *)&HistoryNodeMessage_buff[i],History_Flash_ADDRESS_Start+sizeof(HistoryNodeMessage)*((history_info_page-1)*5+i),sizeof(HistoryNodeMessage));
+		
+	  //usb_print("spi flash read accomplish\r\n");
 	  
 	   switch(i){
 	   
@@ -684,9 +706,7 @@ void get_history_info(uint32_t history_info_page)
 			   history_info_langue(historytime5,historyname5,historyname10,historyData5,&HistoryNodeMessage_buff[i]);
 			   break;
 	   }
-
 	}
-
 }
 
 

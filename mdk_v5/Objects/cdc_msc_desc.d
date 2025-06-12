@@ -1,10 +1,10 @@
 .\objects\cdc_msc_desc.o: ..\usb\composite_cdc_msc\cdc_msc_desc.c
-.\objects\cdc_msc_desc.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\cdc_msc_desc.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\cdc_msc_desc.o: ..\usb\usb_drivers\inc\usb_std.h
 .\objects\cdc_msc_desc.o: ..\usb\usb_class\usb_conf.h
 .\objects\cdc_msc_desc.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\cdc_msc_desc.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\cdc_msc_desc.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\cdc_msc_desc.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\cdc_msc_desc.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\cdc_msc_desc.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\cdc_msc_desc.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h

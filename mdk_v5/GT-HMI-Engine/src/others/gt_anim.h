@@ -25,6 +25,7 @@ extern "C" {
 #define GT_ANIM_REPEAT_INFINITE     (0xFFFF)
 #define GT_ANIM_PLAYTIME_INFINITE   (0xFFFFFFFF)
 
+#define GT_ANIM_PERIOD_TRANSITION_EFFECT_MS     (120)
 
 /* typedef --------------------------------------------------------------*/
 /**
@@ -164,6 +165,7 @@ static inline void gt_anim_set_playback(gt_anim_st * anim, bool enabled) {
 static inline void gt_anim_set_repeat_count(gt_anim_st * anim, uint16_t count) {
     anim->repeat_count = count;
 }
+
 
 /**
  * @brief
@@ -310,6 +312,13 @@ void gt_anim_init(gt_anim_st * anim);
 gt_anim_st * gt_anim_start(const gt_anim_st * anim);
 
 /**
+ * @brief Pause the animation object
+ *
+ * @param anim The return object pointer from @ref gt_anim_start()
+ */
+void gt_anim_stop(gt_anim_st * const anim);
+
+/**
  * @brief Reset the animation object create tick to restart to run
  *
  * @param anim The animation object
@@ -318,6 +327,7 @@ void gt_anim_restart(gt_anim_st * anim);
 
 /**
  * @brief delete animation object in core
+ *      [unsafe]
  *
  * @param target Which animation object want to be deleted
  * @param exec_cb Which animation object exec callback function want to be deleted
@@ -328,6 +338,7 @@ bool gt_anim_del(void const * const target, gt_anim_exec_cb_t exec_cb);
 
 /**
  * @brief delete animation object in core
+ *      [unsafe]
  *
  * @param anim Which animation object want to be deleted
  * @return true Delete animation object successfully
@@ -339,6 +350,16 @@ bool gt_anim_del_by(gt_anim_st * anim);
  * @brief Delete all animation object
  */
 void gt_anim_del_all(void);
+
+/**
+ * @brief Delete animation object safely, release memory by core inside
+ *      [safe]
+ *
+ * @param target which widget object's anim want to be deleted
+ * @return true Delete animation object successfully
+ * @return false Delete animation object failed
+ */
+bool gt_anim_del_safe_by(void * target);
 
 /**
  * @brief Set the animation object path type

@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "c:/Users/Administrator/Desktop/ghd/VP10-PLUS-v2/mdk_v5/ui",
-      "program": "c:/Users/Administrator/Desktop/ghd/VP10-PLUS-v2/mdk_v5/ui/build/Debug/outDebug",
+      "cwd": "c:/Users/Administrator/Desktop/ghd/VP10_PLUS/0930/VP10-PLUS-v2(2)/VP10-PLUS-v2(2)/mdk_v5/GT-HMI-Engine/src/core",
+      "program": "c:/Users/Administrator/Desktop/ghd/VP10_PLUS/0930/VP10-PLUS-v2(2)/VP10-PLUS-v2(2)/mdk_v5/GT-HMI-Engine/src/core/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [

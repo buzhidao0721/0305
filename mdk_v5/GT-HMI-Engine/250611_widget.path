@@ -1,0 +1,392 @@
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_clock.c b/mdk_v5/GT-HMI-Engine/src/widgets/gt_clock.c
+index f59beb1..08dbe97 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_clock.c
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_clock.c
+@@ -169,15 +169,15 @@ static char * _get_time_str(_gt_clock_st * clock) {
+     str_ptr = str;
+     while (*pointer) {
+         if (_is_double_target_ignore_case(pointer, 'h')) {
+-            sprintf(str_ptr, "%02d", hours);
++            snprintf(str_ptr,sizeof(str_ptr), "%02d", hours);
+             pointer += 2;
+             str_ptr += 2;
+         } else if (_is_double_target_ignore_case(pointer, 'm')) {
+-            sprintf(str_ptr, "%02d", _get_minute(clock->time_current));
++            snprintf(str_ptr,sizeof(str_ptr), "%02d", _get_minute(clock->time_current));
+             pointer += 2;
+             str_ptr += 2;
+         } else if (_is_double_target_ignore_case(pointer, 's')) {
+-            sprintf(str_ptr, "%02d", _get_second(clock->time_current));
++            snprintf(str_ptr,sizeof(str_ptr), "%02d", _get_second(clock->time_current));
+             pointer += 2;
+             str_ptr += 2;
+         } else {
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_conf_widgets.h b/mdk_v5/GT-HMI-Engine/src/widgets/gt_conf_widgets.h
+index d7a3f19..f1fabdf 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_conf_widgets.h
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_conf_widgets.h
+@@ -31,29 +31,29 @@ extern "C" {
+ #define GT_CFG_ENABLE_IMG               1
+ #define GT_CFG_ENABLE_INPUT             1
+ /**the keypad must exist with input widget*/
+-#define GT_CFG_ENABLE_KEYPAD            1
++#define GT_CFG_ENABLE_KEYPAD            0
+ #define GT_CFG_ENABLE_LABEL             1
+-#define GT_CFG_ENABLE_LISTVIEW          1
++#define GT_CFG_ENABLE_LISTVIEW          0
+ #define GT_CFG_ENABLE_PROGRESS_BAR      1
+ #define GT_CFG_ENABLE_RADIO             1
+ #define GT_CFG_ENABLE_SLIDER            1
+ #define GT_CFG_ENABLE_SWITCH            1
+-#define GT_CFG_ENABLE_TEXTAREA          1
++#define GT_CFG_ENABLE_TEXTAREA          0
+ #define GT_CFG_ENABLE_IMGBTN            1
+ #define GT_CFG_ENABLE_RECT              1
+ #define GT_CFG_ENABLE_BARCODE           0
+ #define GT_CFG_ENABLE_QRCODE            0
+ #define GT_CFG_ENABLE_ZK_FONT           1
+ #define GT_CFG_ENABLE_ZK_SPELL          0
+-#define GT_CFG_ENABLE_LINE              1
+-#define GT_CFG_ENABLE_PLAYER            1
++#define GT_CFG_ENABLE_LINE              0
++#define GT_CFG_ENABLE_PLAYER            0
+ #define GT_CFG_ENABLE_INPUT_NUMBER      1
+ #define GT_CFG_ENABLE_CLOCK             1
+-#define GT_CFG_ENABLE_WORDART           1
+-#define GT_CFG_ENABLE_VIEW_PAGER        1
+-#define GT_CFG_ENABLE_ROLLER            1
+-#define GT_CFG_ENABLE_BTNMAP            1
+-#define GT_CFG_ENABLE_CHAT              1
++#define GT_CFG_ENABLE_WORDART           0
++#define GT_CFG_ENABLE_VIEW_PAGER        0
++#define GT_CFG_ENABLE_ROLLER            0
++#define GT_CFG_ENABLE_BTNMAP            0
++#define GT_CFG_ENABLE_CHAT              0
+ 
+ #if GT_USE_LAYER_TOP
+ #define GT_CFG_ENABLE_DIALOG            1
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_dialog.c b/mdk_v5/GT-HMI-Engine/src/widgets/gt_dialog.c
+index 8f6e1fb..dca55bf 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_dialog.c
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_dialog.c
+@@ -284,7 +284,7 @@ static gt_obj_st * _create_cancel_btn(gt_obj_st * dialog, gt_event_cb_t cancel_c
+     gt_btn_set_radius(cancel_btn, _BTN_SIZE_16 >> 2);
+     gt_obj_set_inside(cancel_btn, true);
+     if (cancel_cb) {
+-        gt_obj_add_event_cb(cancel_btn, cancel_cb, GT_EVENT_TYPE_INPUT_RELEASED, cancel_cb_user_data);
++        gt_obj_add_event_cb(cancel_btn, cancel_cb, GT_EVENT_TYPE_INPUT_PRESSED, cancel_cb_user_data);
+     }
+     gt_obj_add_event_cb(cancel_btn, _close_release_cb, GT_EVENT_TYPE_INPUT_RELEASED, dialog);
+ 
+@@ -295,8 +295,8 @@ static void _set_confirm_btn_pos(gt_obj_st * confirm, gt_obj_st * dialog) {
+     if (NULL == confirm) {
+         return ;
+     }
+-    confirm->area.w = _BTN_SIZE_16 << 1;
+-    confirm->area.h = _BTN_SIZE_16;
++    confirm->area.w = _BTN_SIZE_24 << 1;
++    confirm->area.h = _BTN_SIZE_24;
+     confirm->area.x = dialog->area.x + dialog->area.w - confirm->area.w - (_PADDING_HOR << 1);
+     confirm->area.y = dialog->area.y + dialog->area.h - confirm->area.h - _PADDING_VER;
+ }
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.c b/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.c
+index 9e9232b..c64820c 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.c
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.c
+@@ -51,6 +51,8 @@ typedef struct _gt_input_s
+     uint8_t font_align;     //@ref gt_align_et
+     uint8_t space_x;
+     uint8_t space_y;
++
++    uint8_t hide_value : 1;     /** [default: 0] show all the chars; 1: hide by "*" */
+ }_gt_input_st;
+ 
+ 
+@@ -59,13 +61,15 @@ static void _init_cb(gt_obj_st * obj);
+ static void _deinit_cb(gt_obj_st * obj);
+ static void _event_cb(struct gt_obj_s * obj, gt_event_st * e);
+ 
++extern _Bool enterkey;
++
+ const gt_obj_class_st gt_input_class = {
+     ._init_cb      = _init_cb,
+     ._deinit_cb    = _deinit_cb,
+     ._event_cb     = _event_cb,
+     .type          = OBJ_TYPE,
+     .size_style    = sizeof(_gt_input_st)
+-};
++}; 
+ 
+ 
+ /* macros ---------------------------------------------------------------*/
+@@ -126,14 +130,21 @@ static inline void _gt_input_init_widget(gt_obj_st * input) {
+     /* draw font */
+     gt_font_st font;
+     gt_color_t color_font = {0};
++    char * star_str = NULL;
+     if( !style->value ){
+         font.utf8 = style->placeholder;
+         font.len = strlen(style->placeholder);
+         color_font = gt_color_hex(0x808080);
+-    }
+-    // if input value is not null
+-    else{
+-        font.utf8 = style->value;
++    } else {
++        // if input value is not null
++        if (style->value && enterkey == true) {
++            star_str = gt_mem_malloc(strlen(style->value) + 1);
++            gt_memset(star_str, '*', strlen(style->value));
++            star_str[strlen(style->value)] = '\0';
++            font.utf8 = star_str;
++        } else {
++            font.utf8 = style->value;
++        }
+         font.len = style->pos_cursor;
+         color_font = style->font_color;
+ 
+@@ -396,6 +407,25 @@ char * gt_input_get_value(gt_obj_st * input)
+     return style->value;
+ }
+ 
++void gt_input_hide_value(gt_obj_st * input, bool hide)
++{
++    if (false == gt_obj_is_type(input, OBJ_TYPE)) {
++        return;
++    }
++    _gt_input_st * style = (_gt_input_st * )input;
++    style->hide_value = hide ? 1 : 0;
++    gt_event_send(input, GT_EVENT_TYPE_DRAW_START, NULL);
++}
++
++bool gt_input_is_hide_value(gt_obj_st * input)
++{
++    if (false == gt_obj_is_type(input, OBJ_TYPE)) {
++        return false;
++    }
++    _gt_input_st * style = (_gt_input_st * )input;
++    return style->hide_value;
++}
++
+ /**
+  * @brief append value to input obj value
+  *
+@@ -404,10 +434,27 @@ char * gt_input_get_value(gt_obj_st * input)
+  */
+ void gt_input_append_value(gt_obj_st * input, char * value)
+ {
++
++
++    const char *new_char = (const char *)value; // 获取输入字符
++    _gt_input_st *style = (_gt_input_st *)input; // 直接访问 input1 结构体
++    const char *current_text = style->value; // 获取当前输入框文本
++
++    // 1. 不能以 "." 开头
++    if (current_text[0] == '\0' && new_char[0] == '.') {
++        return;
++    }
++
++    // 2. 只能有一个 "."
++    if (strchr(current_text, '.') && new_char[0] == '.') {
++        return;
++    }
++
++
++
+     if (false == gt_obj_is_type(input, OBJ_TYPE)) {
+         return ;
+     }
+-    _gt_input_st * style = (_gt_input_st * )input;
+     uint16_t len = value == NULL ? 0 : strlen(value);
+     if (!style->value) {
+         style->value = gt_mem_malloc(len + 1);
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.h b/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.h
+index 4b9d57b..0f7d358 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.h
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_input.h
+@@ -62,6 +62,14 @@ void gt_input_set_value(gt_obj_st * input, const char * fmt, ...);
+  */
+ char * gt_input_get_value(gt_obj_st * input);
+ 
++/**
++ * @brief hide the value of the input object by "*"
++ *
++ * @param input
++ * @param hide true: hide; false[default]: show
++ */
++void gt_input_hide_value(gt_obj_st * input, bool hide);
++bool gt_input_is_hide_value(gt_obj_st * input);
+ 
+ /**
+  * @brief append content at the end
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.c b/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.c
+index 202746c..3ffdc88 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.c
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.c
+@@ -249,7 +249,7 @@ void _gt_obj_destroy_handler_cb(struct _gt_timer_s * timer)
+         ptr = ptr->prev;
+     }
+ 
+-    if (obj->using) {
++    if (obj->using_sta) {
+         GT_LOGW("obj", "Try to delete an object %p that is in use.", obj);
+         _gt_timer_set_repeat_count(timer, 1);   // retry to destroy object
+         return;
+@@ -473,12 +473,12 @@ void my_set_obj_title(gt_obj_st * obj,const char * str)
+ const char * my_get_obj_title(gt_obj_st * obj)
+ {
+ 
+-    
++
+     #if 1
+     if (gt_obj_is_type(obj, GT_TYPE_UNKNOWN)) {
+         return NULL;
+     }
+-    
++
+     return obj->title;
+     #endif
+ }
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.h b/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.h
+index 95367fc..e026831 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.h
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_obj.h
+@@ -26,10 +26,7 @@ extern "C" {
+ 
+ /* typedef --------------------------------------------------------------*/
+ 
+-typedef struct _gt_point_s {
+-    gt_size_t x;
+-    gt_size_t y;
+-}gt_point_st;
++
+ 
+ typedef struct _gt_obj_event_attr_s {
+     struct _gt_obj_event_attr_s * next_ptr;
+@@ -74,6 +71,21 @@ typedef enum {
+     GT_OBJ_TRIGGER_MODE_SWITCH  = 1,
+ }gt_obj_trigger_mode_et;
+ 
++#if GT_USE_WIDGET_LAYOUT
++/**
++ * @brief Owner Childs widget layout type
++ */
++typedef struct gt_obj_container_s {
++    gt_gap_t gap;   /** justify content dir gap value */
++
++    gt_layout_type_t layout_type : 1;                   /** 0[default]: fixed position; 1: flex position @ref gt_layout_type_e */
++    gt_layout_flex_direction_t flex_direction : 2;      /** main axis direction @ref gt_layout_flex_direction_e */
++    gt_layout_justify_content_t justify_content : 3;    /** main axis align @ref gt_layout_justify_content_e */
++    gt_layout_align_items_t align_items : 2;            /** second axis align @ref gt_layout_align_items_e */
++    gt_layout_shrink_t shrink : 1;                      /** 0[default]: shrink disable; 1: shrink enable @ref gt_layout_shrink_e */
++    gt_layout_prop_t reserved : 7;
++}gt_obj_container_st;
++#endif
+ 
+ /**
+  * @brief obj base struct
+@@ -88,7 +100,7 @@ typedef struct gt_obj_s {
+     gt_obj_process_attr_st process_attr;
+ 
+     gt_area_st area;                /* base area */
+-	
++
+ 		const char* title;
+ 
+     gt_id_t id;                     /* obj id, register by user, default: [-1] invalid id, normal begin from 0. */
+@@ -98,17 +110,21 @@ typedef struct gt_obj_s {
+     gt_radius_t radius;
+     uint8_t opa;            /* @ref gt_color.h */
+     uint8_t reduce;
++#if GT_USE_WIDGET_LAYOUT
++    gt_obj_container_st container;
++#endif
+ 
+     uint32_t state         : 2;     /* obj selected state @ref gt_state_et */
+     uint32_t touch_parent  : 1;     /* touch event will be called to parent object */
+-    uint32_t using         : 1;     /* screen was using or not, not the widgets object. 0:using [Can not be free memory], 1:free */
++    uint32_t using_sta     : 1;     /* screen was using or not, not the widgets object. 0:using [Can not be free memory], 1:free */
+     uint32_t delate        : 1;     /* The status which be prepare to free the current object 0:no delate, 1:prepare to delate */
+-    uint32_t focus         : 1;     /* obj focus state 0:no focus, 1:focus */
+     uint32_t visible       : 1;     /* obj visible state, @gt_visible_et */
+     uint32_t disabled      : 1;     /* obj disabled state, 0:enable, 1:disable */
+-
+-    uint32_t focus_dis     : 1;     /* obj focus enable , 0:enable, 1:disable*/
+     uint32_t fixed         : 1;     /* obj fixed state, 0:unfixed, 1:fixed then search it parent's widget to scroll(Dependent on superclass properties) */
++
++    uint32_t focus         : 1;     /* obj focus state 0:no focus, 1:focus */
++    uint32_t focus_dis     : 1;     /* @ref gt_disabled_et obj focus enable , 0:enable, 1:disable*/
++    uint32_t focus_skip    : 1;     /** skip local widget directly to childs widget object */
+     uint32_t scroll_dir    : 2;     /* @see gt_scroll_dir_et [default: GT_SCROLL_ALL] */
+     uint32_t scroll_l_r    : 1;     /* Enabled when GT_SCROLL_HORIZONTAL or GT_SCROLL_ALL @see gt_scroll_dir_et */
+     uint32_t scroll_u_d    : 1;     /* Enabled when GT_SCROLL_VERTICAL or GT_SCROLL_ALL @see gt_scroll_dir_et */
+@@ -119,8 +135,7 @@ typedef struct gt_obj_s {
+     uint32_t absorb_dir    : 1;     /* obj absorb direction(It only works when absorb is set to 1), 0: horizontal; 1: vertical */
+     uint32_t overflow      : 1;     /* [Inheritable]obj overflow state, 0:un-overflow, 1:overflow (widget can out of screen area size) */
+     uint32_t inside        : 1;     /* obj display only limited to parent area, 0:un-inside, 1:inside (widget is inside screen area size) */
+-    uint32_t virtual       : 1;     /* obj virtual state, 0:un-virtual[default], 1:virtual (widget is virtual logic, not entities) */
+-    uint32_t septal_line_y : 1;     /* draw obj vertical septal line state, 0:un-septal_line, 1:septal_line */
++    uint32_t virtuality    : 1;     /* obj virtual state, 0:un-virtual[default], 1:virtual (widget is virtual logic, not entities) */
+ 
+     uint32_t mask_effect   : 1;     /* Mask effect in the state of object selection: 1: Enabled, 0[default]:Disabled */
+     uint32_t trigger_mode  : 1;     /* state toggle trigger mode @ref gt_obj_trigger_mode_et, 0:[default] hold-on; 1: switch */
+@@ -129,7 +144,12 @@ typedef struct gt_obj_s {
+     uint32_t row_layout    : 1;     /* The child controls are arranged in a row layout */
+     uint32_t grow_invert   : 1;     /* The child controls are arranged in a row layout, grow invert */
+     uint32_t show_bg       : 1;     /* The object show background, 0: [default] hide; 1: show, bgcolor can be used */
+-    uint32_t reserved      : 1;
++    uint32_t finger_unfollow : 1;   /* finger unfollow scroll effect, 0: [default] follow finger; 1: unfollow finger */
++    uint32_t ignore_throw  : 1;     /* ignore scroll throw animation, immediately stop throw effect. 0: [default] */
++    uint32_t swipe_dir     : 1;     /* Get swipe direction event, @see GT_EVENT_TYPE_SWIPE_UP, ... */
++#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
++    uint32_t frame_rate    : 3;     /* Set widget dynamic anim frame rate */
++#endif
+ }gt_obj_st;
+ 
+ 
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_rect.c b/mdk_v5/GT-HMI-Engine/src/widgets/gt_rect.c
+index 66617a6..1ba0bab 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_rect.c
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_rect.c
+@@ -181,7 +181,7 @@ static void _gt_rect_init_style(gt_obj_st * rect)
+     _gt_rect_st * style = (_gt_rect_st * )rect;
+ 
+     style->fill     = 1;
+-    style->radius   = 0;
++    style->radius   = 4;
+     style->color_background = gt_color_white();
+     style->color_border     = gt_color_white();
+     style->color_pressed    = gt_color_feedback();
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.c b/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.c
+index ca5258c..dcb0a54 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.c
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.c
+@@ -822,6 +822,16 @@ void gt_status_bar_set_font_color(gt_color_t color)
+     gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
+ }
+ 
++void my_status_bar_lab_set_font_color(gt_color_t color,gt_obj_st * lab)
++{
++    gt_obj_st * obj = lab;
++    GT_CHECK_BACK(obj);
++    _gt_status_bar_st * style = (_gt_status_bar_st * )obj;
++    style->font_color = color;
++    _set_font_color_call(obj, gt_label_set_font_color, color);
++    gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
++}
++
+ void gt_status_bar_set_font_thick_cn(uint8_t thick)
+ {
+     gt_obj_st * obj = gt_status_bar_get_obj();
+diff --git a/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.h b/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.h
+index 3f78115..02823a1 100644
+--- a/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.h
++++ b/mdk_v5/GT-HMI-Engine/src/widgets/gt_status_bar.h
+@@ -175,6 +175,7 @@ void gt_status_bar_set_font_family_numb(gt_family_t family);
+ void gt_status_bar_set_font_size(uint8_t size);
+ void gt_status_bar_set_font_gray(uint8_t gray);
+ void gt_status_bar_set_font_color(gt_color_t color);
++void my_status_bar_lab_set_font_color(gt_color_t color,gt_obj_st * lab);
+ void gt_status_bar_set_font_thick_cn(uint8_t thick);
+ void gt_status_bar_set_font_thick_en(uint8_t thick);
+ 

@@ -43,14 +43,23 @@ uint8_t rtc_init(calendar_type *calendar)
   {
     /* reset battery-powered domain register */
     bpr_reset();
-    
+#if 0
     /* enable the lext osc */
+    crm_clock_source_enable(CRM_CLOCK_SOURCE_LEXT, TRUE);
+    /* wait lext is ready */
+    while(crm_flag_get(CRM_LEXT_STABLE_FLAG) == RESET);
+    /* select the rtc clock source */
+    crm_rtc_clock_select(CRM_RTC_CLOCK_LEXT);
+#else
+		    /* enable the lext osc */
     crm_clock_source_enable(CRM_CLOCK_SOURCE_LICK, TRUE);
     /* wait lext is ready */
     while(crm_flag_get(CRM_LICK_STABLE_FLAG) == RESET);
     /* select the rtc clock source */
     crm_rtc_clock_select(CRM_RTC_CLOCK_LICK);
-
+		
+		
+#endif
     /* enable rtc clock */
     crm_rtc_clock_enable(TRUE);
 
@@ -67,8 +76,8 @@ uint8_t rtc_init(calendar_type *calendar)
     rtc_wait_config_finish();
 
     /* set rtc divider: set rtc period to 1sec */
-    rtc_divider_set(40000);
-
+    // rtc_divider_set(32767);
+			rtc_divider_set(40000);
     /* wait for the register write to complete */
     rtc_wait_config_finish();
 
@@ -100,14 +109,21 @@ uint8_t rtc_init(calendar_type *calendar)
   else
   {
 
-   
+#if 1
     /* enable the lext osc */
     crm_clock_source_enable(CRM_CLOCK_SOURCE_LICK, TRUE);
     /* wait lext is ready */
     while(crm_flag_get(CRM_LICK_STABLE_FLAG) == RESET);
     /* select the rtc clock source */
     crm_rtc_clock_select(CRM_RTC_CLOCK_LICK);
-
+#else
+		
+		    crm_clock_source_enable(CRM_CLOCK_SOURCE_LEXT, TRUE);
+    /* wait lext is ready */
+    while(crm_flag_get(CRM_LEXT_STABLE_FLAG) == RESET);
+    /* select the rtc clock source */
+    crm_rtc_clock_select(CRM_RTC_CLOCK_LEXT);
+#endif
     /* enable rtc clock */
     crm_rtc_clock_enable(TRUE);
 
@@ -125,7 +141,7 @@ uint8_t rtc_init(calendar_type *calendar)
 
     /* set rtc divider: set rtc period to 1sec */
     rtc_divider_set(40000);
-
+			//rtc_divider_set(32767);
     /* wait for the register write to complete */
     rtc_wait_config_finish();
 
@@ -213,7 +229,7 @@ uint8_t rtc_time_set(calendar_type *calendar)
     }
   }
 
-  calendar->mon -= 1;
+  //calendar->mon -= 1;
 
   for(t = 0; t < calendar->mon; t++)
   {
@@ -322,7 +338,7 @@ void rtc_time_get()
       temp1++;
     }
 
-    calendar.mon = temp1 + 1;
+    calendar.mon = temp1;
     calendar.day = temp + 1;
   }
 
@@ -354,7 +370,7 @@ void RTC_IRQHandler(void)
 		}
 		else if(PowerSupply ==RESET && Cell == RESET)     //金电容供电
 		{ 
-			BeepWork();
+			//BeepWork();
 		}
 		rtc_flag_clear(RTC_TS_FLAG);
 	}

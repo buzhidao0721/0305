@@ -6,8 +6,9 @@
 
 
 extern __IO uint8_t   DeviceFlag;
+_Bool LedDetection = false;
 
-
+_Bool ASoundFlag=FALSE;
 void led_gpio_init(void)
 {
 		gpio_init_type  gpio_init_struct = {0};
@@ -18,7 +19,7 @@ void led_gpio_init(void)
 		/*gpio configuration*/
 		gpio_init_struct.gpio_pins = GPIO_PINS_1;
 		gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
-		gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+		gpio_init_struct.gpio_out_type = GPIO_OUTPUT_OPEN_DRAIN;
 		gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
 		gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 		/*ARM-MCU-RLED*/
@@ -27,6 +28,10 @@ void led_gpio_init(void)
 		
 		/*ARM-MCU-YLED*/
 		gpio_init_struct.gpio_pins = GPIO_PINS_2;
+		gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
+		gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+		gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+		gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 		gpio_init(GPIOA, &gpio_init_struct);
 		
 		/*M4-RLED*/
@@ -74,9 +79,7 @@ void key_gpio_init(void)
 	//PA0 PWR KEY
   gpio_init_struct.gpio_pins = GPIO_PINS_0;
   gpio_init_struct.gpio_mode = GPIO_MODE_INPUT;
-//  gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
   gpio_init_struct.gpio_pull = GPIO_PULL_DOWN;
-//  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
   gpio_init(GPIOA, &gpio_init_struct);
 }
 
@@ -122,12 +125,17 @@ void power_button_exint_init(void)
 void led_control(int level)
 {
     static int ledtime=0;
-    extern _Bool LedDetection;
+    if(DeviceFlag == DEVICE_STOP){return;}
+    if(ASoundFlag == TRUE)
+    {
+        led_off(ARM_RLED);
+        led_off(ARM_YLED);
+        return;
+    }
     switch(level)
     {
-        if(DeviceFlag == DEVICE_STOP){break;}
         case 0:
-        if(LedDetection = false)
+        if(LedDetection == false)
         {
           led_off(ARM_RLED);
           led_off(ARM_YLED);

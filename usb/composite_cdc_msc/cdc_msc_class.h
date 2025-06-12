@@ -287,6 +287,7 @@ typedef struct
 extern usbd_class_handler cdc_msc_class_handler;  //cdc_class_handler;
 uint16_t usb_vcp_get_rxdata(void *udev, uint8_t *recv_data);
 error_status usb_vcp_send_data(void *udev, uint8_t *send_data, uint16_t len);
+error_status usb_vcp_receive_data(void *udev, uint8_t *send_data, uint16_t len);
 
 void bot_scsi_init(void *udev);
 void bot_scsi_reset(void *udev);

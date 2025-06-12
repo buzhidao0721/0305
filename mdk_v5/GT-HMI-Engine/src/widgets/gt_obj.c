@@ -24,6 +24,9 @@
 #include "../others/gt_log.h"
 #include "../others/gt_gc.h"
 
+#if GT_CFG_ENABLE_KEYPAD
+#include "./gt_keypad.h"
+#endif
 
 /* private define -------------------------------------------------------*/
 #define OBJ_TYPE    GT_TYPE_OBJ
@@ -40,18 +43,18 @@
 static void _init_cb(gt_obj_st * obj);
 static void _obj_event_cb(gt_obj_st * obj, struct _gt_event_s * e);
 static void _screen_event_cb(gt_obj_st * obj, struct _gt_event_s * e);
-extern gt_obj_st * content;
-static const gt_obj_class_st gt_obj_class = {
+
+static GT_ATTRIBUTE_RAM_DATA const gt_obj_class_st gt_obj_class = {
     ._init_cb      = _init_cb,
-    ._deinit_cb    = (_gt_deinit_cb)NULL,
+    ._deinit_cb    = (_gt_deinit_cb_t)NULL,
     ._event_cb     = _obj_event_cb,
     .type          = OBJ_TYPE,
     .size_style    = sizeof(gt_obj_st)
 };
 
-static const gt_obj_class_st gt_screen_class = {
-    ._init_cb      = (_gt_init_cb)NULL,
-    ._deinit_cb    = (_gt_deinit_cb)NULL,
+static GT_ATTRIBUTE_RAM_DATA const gt_obj_class_st gt_screen_class = {
+    ._init_cb      = (_gt_init_cb_t)NULL,
+    ._deinit_cb    = (_gt_deinit_cb_t)NULL,
     ._event_cb     = _screen_event_cb,
     .type          = OBJ_TYPE_SCREEN,
     .size_style    = sizeof(gt_obj_st)
@@ -64,46 +67,33 @@ static const gt_obj_class_st gt_screen_class = {
 /* static functions -----------------------------------------------------*/
 static void _init_cb(gt_obj_st * obj) {
     gt_attr_rect_st rect_attr;
-    if (gt_obj_is_show_bg(obj)) {
         gt_graph_init_rect_attr(&rect_attr);
-        rect_attr.reg.is_fill    = true;
-        rect_attr.radius         = obj->radius;
+    rect_attr.reg.is_fill = true;
+    rect_attr.radius = obj->radius;
+
+    if (gt_obj_get_mask_effect(obj) && GT_STATE_PRESSED == gt_obj_get_state(obj)) {
+        rect_attr.bg_opa         = GT_OPA_100;
+        rect_attr.border_color  = gt_color_hex(0x308ac5);
+        rect_attr.fg_color      = gt_color_mix(gt_color_hex(0x308ac5), obj->bgcolor, 0x44);
+        rect_attr.bg_color      = gt_color_mix(gt_color_hex(0x308ac5), obj->bgcolor, 0x44);
+    } else if (gt_obj_is_show_bg(obj)) {
         rect_attr.bg_opa         = obj->opa;
         rect_attr.bg_color      = obj->bgcolor;
-        gt_area_st real_area = gt_area_reduce(obj->area, gt_obj_get_reduce(obj));
-        draw_bg(obj->draw_ctx, &rect_attr, &real_area);
+    } else {
+        draw_focus(obj, 0);
+        return;
     }
-    if ( gt_obj_get_mask_effect(obj) && GT_STATE_PRESSED == gt_obj_get_state(obj) ) {
-        gt_graph_init_rect_attr(&rect_attr);
-        rect_attr.reg.is_fill    = true;
-        rect_attr.radius         = obj->radius;
-        rect_attr.bg_opa         = 0x44;
-        rect_attr.border_color  = gt_color_hex(0x308ac5);
-        rect_attr.fg_color      = gt_color_hex(0x308ac5);
-        rect_attr.bg_color      = gt_color_hex(0x308ac5);
-        gt_area_st real_area = gt_area_reduce(obj->area, gt_obj_get_reduce(obj));
-        draw_bg(obj->draw_ctx, &rect_attr, &real_area);
-    }
-
-    if (gt_obj_get_septal_line(obj)) {
-        gt_graph_init_rect_attr(&rect_attr);
-        rect_attr.reg.is_fill    = true;
-        rect_attr.radius         = 1;
-        rect_attr.bg_color      = gt_color_hex(0xc7c7c7);
-        rect_attr.bg_opa = 0x99;
-
-        // top line
-        gt_area_st line = {(obj->area.w >> 3) + obj->area.x, obj->area.y, obj->area.w - (obj->area.w >> 2), 1};
-        draw_bg(obj->draw_ctx, &rect_attr, &line);
-
-        // bottom line
-        line.y = obj->area.y + obj->area.h - 1;
-        draw_bg(obj->draw_ctx, &rect_attr, &line);
-    }
+    draw_bg(obj->draw_ctx, &rect_attr, &obj->area);
+    draw_focus(obj, 0);
 }
 
-static void _screen_scroll(gt_obj_st * obj) {
+static GT_ATTRIBUTE_RAM_TEXT void _screen_scroll(gt_obj_st * obj) {
     if (false == gt_obj_is_type(obj, OBJ_TYPE_SCREEN)) {
+        return;
+    }
+    if (GT_SCROLL_DISABLE == obj->scroll_dir) {
+        obj->process_attr.scroll.x = 0;
+        obj->process_attr.scroll.y = 0;
         return;
     }
     gt_area_abs_st * max_area_p = gt_disp_get_area_max();
@@ -118,7 +108,6 @@ static void _screen_scroll(gt_obj_st * obj) {
         obj->process_attr.scroll.y = 0;
         return;
     }
-
     if (-obj->process_attr.scroll.x < max_area_p->left) {
         obj->process_attr.scroll.x = -max_area_p->left;
     }
@@ -130,24 +119,31 @@ static void _screen_scroll(gt_obj_st * obj) {
     }else if (-obj->process_attr.scroll.y + obj->area.h > max_area_p->bottom) {
         obj->process_attr.scroll.y = -max_area_p->bottom + obj->area.h;
     }
+
+    if (obj->process_attr.scroll_prev.x == obj->process_attr.scroll.x &&
+        obj->process_attr.scroll_prev.y == obj->process_attr.scroll.y) {
+        /** Reduce the unnecessary drawing overhead of invalid scrolling animations */
+        return;
+    }
     gt_disp_scroll_area_act(-obj->process_attr.scroll.x, -obj->process_attr.scroll.y);
+    obj->process_attr.scroll_prev = obj->process_attr.scroll;
 }
 
-static void _masked_effect_handler(gt_obj_st * obj) {
+static GT_ATTRIBUTE_RAM_TEXT void _masked_effect_handler(gt_obj_st * obj) {
     if (false == gt_obj_get_mask_effect(obj)) {
         return;
     }
     gt_disp_invalid_area(obj);
 }
 
-static void _unmasked_effect_handler(gt_obj_st * obj) {
+static GT_ATTRIBUTE_RAM_TEXT void _unmasked_effect_handler(gt_obj_st * obj) {
     if (false == gt_obj_get_mask_effect(obj)) {
         return;
     }
     gt_disp_invalid_area(obj);
 }
 
-static void _change_state_by_trigger_mode(gt_obj_st * obj, bool is_pressed) {
+static GT_ATTRIBUTE_RAM_TEXT void _change_state_by_trigger_mode(gt_obj_st * obj, bool is_pressed) {
     if (gt_obj_get_trigger_mode(obj)) {
         if (false == is_pressed) {
             gt_obj_set_state(obj, (gt_state_et)!gt_obj_get_state(obj));
@@ -157,16 +153,37 @@ static void _change_state_by_trigger_mode(gt_obj_st * obj, bool is_pressed) {
     gt_obj_set_state(obj, is_pressed ? GT_STATE_PRESSED : GT_STATE_NONE);
 }
 
-static void _obj_event_cb(gt_obj_st * obj, struct _gt_event_s * e) {
-    gt_event_type_et code = gt_event_get_code(e);
+#if GT_CFG_ENABLE_KEYPAD
+static GT_ATTRIBUTE_RAM_TEXT void _auto_hide_keypad(gt_obj_st * scr) {
+    gt_obj_st * kp = NULL;
+    for (uint16_t i = 0; i < scr->cnt_child; ++i) {
+        kp = scr->child[i];
+        if (gt_obj_is_type(kp, GT_TYPE_KEYPAD)) {
+            gt_keypad_hide(kp);
+            gt_disp_invalid_area(scr);
+        }
+    }
+}
+#endif
 
-    switch(code) {
+static void _obj_event_cb(gt_obj_st * obj, struct _gt_event_s * e) {
+    gt_event_type_et code_val = gt_event_get_code(e);
+
+    switch(code_val) {
         case GT_EVENT_TYPE_DRAW_START: {
             gt_event_send(obj, GT_EVENT_TYPE_DRAW_END, NULL);
             break;
         }
         case GT_EVENT_TYPE_UPDATE_STYLE: {
             gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_SCROLL: {
+            _gt_obj_scroll_internal(obj, 0, 0);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_SCROLL_END: {
+            _change_state_by_trigger_mode(obj, false);
             break;
         }
         case GT_EVENT_TYPE_INPUT_PRESSED: {
@@ -177,13 +194,27 @@ static void _obj_event_cb(gt_obj_st * obj, struct _gt_event_s * e) {
         case GT_EVENT_TYPE_INPUT_RELEASED: {
             _change_state_by_trigger_mode(obj, false);
             _unmasked_effect_handler(obj);
-            /* TODO repeat event called? */
-            // gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
             break;
         }
         case GT_EVENT_TYPE_INPUT_PRESS_LOST: {
             _change_state_by_trigger_mode(obj, false);
             _unmasked_effect_handler(obj);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_SCROLL_UP: {
+            gt_obj_scroll_to_y(obj, obj->area.h >> 1, GT_ANIM_ON);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_SCROLL_DOWN: {
+            gt_obj_scroll_to_y(obj, -(obj->area.h >> 1), GT_ANIM_ON);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_SCROLL_LEFT: {
+            gt_obj_scroll_to_x(obj, obj->area.x >> 1, GT_ANIM_ON);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_SCROLL_RIGHT: {
+            gt_obj_scroll_to_x(obj, -(obj->area.x >> 1), GT_ANIM_ON);
             break;
         }
         default:
@@ -192,15 +223,22 @@ static void _obj_event_cb(gt_obj_st * obj, struct _gt_event_s * e) {
 }
 
 static void _screen_event_cb(gt_obj_st * obj, struct _gt_event_s * e) {
-    gt_event_type_et code = gt_event_get_code(e);
+    gt_event_type_et code_val = gt_event_get_code(e);
 
-    switch(code) {
+    switch(code_val) {
         case GT_EVENT_TYPE_DRAW_START: {
             gt_event_send(obj, GT_EVENT_TYPE_DRAW_END, NULL);
             break;
         }
         case GT_EVENT_TYPE_UPDATE_STYLE: {
             gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
+            break;
+        }
+        case GT_EVENT_TYPE_INPUT_KEY_RELEASED:
+        case GT_EVENT_TYPE_INPUT_RELEASED: {
+#if GT_CFG_ENABLE_KEYPAD
+            _auto_hide_keypad(obj);
+#endif
             break;
         }
         case GT_EVENT_TYPE_INPUT_SCROLL: {
@@ -235,8 +273,7 @@ static void _screen_event_cb(gt_obj_st * obj, struct _gt_event_s * e) {
  *
  * @param timer
  */
-void _gt_obj_destroy_handler_cb(struct _gt_timer_s * timer)
-{
+static GT_ATTRIBUTE_RAM_TEXT void _gt_obj_destroy_handler_cb(struct _gt_timer_s * timer) {
     gt_obj_st * obj = (gt_obj_st * )_gt_timer_get_user_data(timer);
     GT_CHECK_BACK(obj);
     gt_event_st * ptr = _GT_GC_GET_ROOT(_gt_event_node_header_ll);
@@ -249,7 +286,7 @@ void _gt_obj_destroy_handler_cb(struct _gt_timer_s * timer)
         ptr = ptr->prev;
     }
 
-    if (obj->using) {
+    if (obj->using_sta) {
         GT_LOGW("obj", "Try to delete an object %p that is in use.", obj);
         _gt_timer_set_repeat_count(timer, 1);   // retry to destroy object
         return;
@@ -268,7 +305,7 @@ void _gt_obj_destroy_handler_cb(struct _gt_timer_s * timer)
 #endif
 }
 
-static gt_obj_st * _find_obj_recursive_by_id(gt_obj_st * self, gt_id_t widget_id) {
+static GT_ATTRIBUTE_RAM_TEXT gt_obj_st * _find_obj_recursive_by_id(gt_obj_st * self, gt_id_t widget_id) {
     gt_obj_st * target = NULL;
 
     if (widget_id == self->id) {
@@ -288,7 +325,12 @@ static gt_obj_st * _find_obj_recursive_by_id(gt_obj_st * self, gt_id_t widget_id
 
 gt_obj_st * gt_obj_create(gt_obj_st * parent)
 {
-    return gt_obj_class_create(parent ? MY_CLASS : MY_CLASS_SCREEN, parent);
+    gt_obj_st * obj = gt_obj_class_create(parent ? MY_CLASS : MY_CLASS_SCREEN, parent);
+    GT_CHECK_BACK_VAL(obj, NULL);
+
+    obj->fixed = false;
+    obj->focus_dis = GT_DISABLED;
+    return obj;
 }
 
 gt_obj_st * gt_obj_get_parent(gt_obj_st * obj)
@@ -354,6 +396,89 @@ bool gt_obj_is_child(gt_obj_st * obj, gt_obj_st * parent)
     return p == parent ? true : false;
 }
 
+uint16_t gt_obj_get_child_index(gt_obj_st * parent, gt_obj_st * obj)
+{
+    uint16_t ret = 0xFFFF;  /** Fail: 0xFFFF */
+    GT_CHECK_BACK_VAL(parent, ret);
+    GT_CHECK_BACK_VAL(obj, ret);
+    for (uint16_t i = 0; i < parent->cnt_child; ++i) {
+        if (parent->child[i] == obj) {
+            return i;
+        }
+    }
+    return ret;
+}
+
+
+gt_obj_st * gt_obj_search_child_by_type(gt_obj_st * parent, gt_obj_type_et type)
+{
+    gt_obj_st * ch = NULL;
+    GT_CHECK_BACK_VAL(parent, NULL);
+    for (uint16_t i = 0; i < parent->cnt_child; ++i) {
+        if (gt_obj_is_type(parent->child[i], type)) {
+            ch = parent->child[i];
+            break;
+        }
+    }
+    return ch;
+}
+
+uint16_t gt_obj_search_childs_count_by_type(gt_obj_st * parent, gt_obj_type_et type)
+{
+    uint16_t count = 0;
+    GT_CHECK_BACK_VAL(parent, 0);
+    for (uint16_t i = 0; i < parent->cnt_child; ++i) {
+        if (gt_obj_is_type(parent->child[i], type)) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+gt_res_t gt_obj_bring_to_front(gt_obj_st * obj)
+{
+    if (GT_TYPE_UNKNOWN == gt_obj_class_get_type(obj)) {
+        return GT_RES_FAIL;
+    }
+    gt_obj_st * parent = obj->parent;
+    gt_res_t ret = GT_RES_FAIL;
+    if (parent->cnt_child < 2) {
+        return GT_RES_INV;
+    }
+    if (parent->child[parent->cnt_child - 1] == obj) {
+        return GT_RES_OK;
+    }
+    for (uint16_t i = 0; i < parent->cnt_child; ++i) {
+        if (parent->child[i] == obj) {
+            gt_memmove(&parent->child[i], &parent->child[i + 1], (parent->cnt_child - i - 1) * sizeof(gt_obj_st *));
+            parent->child[parent->cnt_child - 1] = obj;
+            ret = GT_RES_OK;
+            break;
+        }
+    }
+    if (GT_RES_OK == ret) {
+        gt_disp_invalid_area(gt_obj_within_which_scr(obj));
+    }
+    return ret;
+}
+
+gt_obj_st * gt_obj_within_which_scr(gt_obj_st * obj)
+{
+    GT_CHECK_BACK_VAL(obj, NULL);
+    gt_obj_st * p = obj->parent;
+
+    /** screen itself */
+    if (NULL == p) { return obj; }
+
+    while (p) {
+        if (gt_obj_is_type(p, OBJ_TYPE_SCREEN)) {
+            break;
+        }
+        p = p->parent;
+    }
+    return p;
+}
+
 void gt_obj_destroy(gt_obj_st * obj)
 {
     // GT_LOGV(GT_LOG_TAG_GUI, "Want to destroy obj: 0x%p", obj);
@@ -403,10 +528,30 @@ gt_color_t gt_obj_get_bgcolor(gt_obj_st * obj)
     return obj->bgcolor;
 }
 
+gt_size_t gt_obj_get_limit_right(gt_obj_st * obj)
+{
+    gt_obj_st * child = NULL;
+    gt_size_t max_x = -0x7fff;
+    gt_size_t temp = 0, min_x = 0x7fff;
+    GT_CHECK_BACK_VAL(obj, 0);
+
+    for (gt_size_t i = 0, cnt = obj->cnt_child; i < cnt; i++) {
+        child = obj->child[i];
+        if (child->area.x < min_x) {
+            min_x = child->area.x;
+        }
+        temp = child->area.x + child->area.w;
+        if (temp > max_x) {
+            max_x = temp;
+        }
+    }
+    return min_x - max_x + obj->area.w;
+}
+
 gt_size_t gt_obj_get_limit_bottom(gt_obj_st * obj)
 {
     gt_obj_st * child = NULL;
-    gt_size_t bottom = -0x7fff;
+    gt_size_t max_y = -0x7fff;
     gt_size_t temp = 0, min_y = 0x7fff;
     GT_CHECK_BACK_VAL(obj, 0);
 
@@ -416,32 +561,43 @@ gt_size_t gt_obj_get_limit_bottom(gt_obj_st * obj)
             min_y = child->area.y;
         }
         temp = child->area.y + child->area.h;
-        if (temp > bottom) {
-            bottom = temp;
+        if (temp > max_y) {
+            max_y = temp;
         }
     }
-    return -(bottom - min_y - obj->area.h);
+    return min_y - max_y + obj->area.h;
+}
+
+gt_point_st gt_obj_get_childs_max_size(gt_obj_st * parent)
+{
+    gt_obj_st * child = NULL;
+    gt_point_st ret_size = { .x = 0, .y = 0 };
+    gt_point_st min = { .x = 0x7fff, .y = 0x7fff };
+    gt_point_st max = { .x = -0x7fff, .y = -0x7fff };
+    GT_CHECK_BACK_VAL(parent, ret_size);
+
+    for (gt_size_t i = parent->cnt_child - 1; i >= 0; --i) {
+        child = parent->child[i];
+        if (child->area.x < min.x) { min.x = child->area.x; }
+        if (child->area.y < min.y) { min.y = child->area.y; }
+        if (child->area.x + child->area.w > max.x) { max.x = child->area.x + child->area.w; }
+        if (child->area.y + child->area.h > max.y) { max.y = child->area.y + child->area.h; }
+    }
+    ret_size.x = max.x - min.x;
+    ret_size.y = max.y - min.y;
+    return ret_size;
+}
+
+gt_size_t gt_obj_get_childs_max_width(gt_obj_st * parent)
+{
+    gt_point_st size = gt_obj_get_childs_max_size(parent);
+    return size.x;
 }
 
 gt_size_t gt_obj_get_childs_max_height(gt_obj_st * parent)
 {
-    gt_obj_st * child = NULL;
-    gt_size_t min_y = 0x7fff;
-    gt_size_t max_y = -0x7fff;
-    if (NULL == parent) {
-        return 0;
-    }
-
-    for (gt_size_t i = 0, cnt = parent->cnt_child; i < cnt; i++) {
-        child = parent->child[i];
-        if (child->area.y < min_y) {
-            min_y = child->area.y;
-        }
-        if (child->area.y + child->area.h > max_y) {
-            max_y = child->area.y + child->area.h;
-        }
-    }
-    return max_y - min_y;
+    gt_point_st size = gt_obj_get_childs_max_size(parent);
+    return size.y;
 }
 
 void gt_obj_show_bg(gt_obj_st * obj, bool show)
@@ -460,6 +616,23 @@ bool gt_obj_is_show_bg(gt_obj_st * obj)
     return obj->show_bg;
 }
 
+#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
+void gt_obj_set_frame_rate(gt_obj_st * obj, gt_obj_frame_rate_et frame_rate)
+{
+    if (false == gt_obj_is_type(obj, GT_TYPE_TOTAL)) {
+        return;
+    }
+    if (frame_rate < GT_OBJ_FRAME_RATE_DEFAULT) {
+        return;
+    }
+    if (frame_rate >= _GT_OBJ_FRAME_RATE_MAX_COUNT) {
+        return;
+    }
+    obj->frame_rate = frame_rate;
+}
+#endif
+
+extern gt_obj_st * content;
 void my_set_obj_title(gt_obj_st * obj,const char * str)
 {
     gt_status_bar_left_change_text(content,str);
@@ -473,12 +646,12 @@ void my_set_obj_title(gt_obj_st * obj,const char * str)
 const char * my_get_obj_title(gt_obj_st * obj)
 {
 
-    
+
     #if 1
     if (gt_obj_is_type(obj, GT_TYPE_UNKNOWN)) {
         return NULL;
     }
-    
+
     return obj->title;
     #endif
 }

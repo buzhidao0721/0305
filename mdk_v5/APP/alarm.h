@@ -18,7 +18,7 @@ extern int alarmflag;
 
 
 enum{
-	/*低级报警*/	
+	/*高级报警*/	
 	  ALARM_START,					
 	  ALARM_UPPER_OCCLUSION,			//	上阻塞
 	  ALARM_UNDERBLOCKING,				 // 	下阻塞

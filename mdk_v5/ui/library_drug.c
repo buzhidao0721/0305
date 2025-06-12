@@ -8,7 +8,7 @@
 
 static _Bool drugNodeIsObtain(DrugNode_t * node);
 
-struct drugList* druglist;
+struct drugList* druglist = NULL;
 
 char drugname[50];
 char drugname1[50];

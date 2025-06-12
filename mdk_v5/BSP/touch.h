@@ -24,7 +24,7 @@ extern "C" {
 // 0: disable  1: enable
 #define TOUCH_INT_READ_POINT_EN       0
 // log
-#define TOUCH_LOGD_EN                 0
+#define TOUCH_LOGD_EN                 1
 #define TOUCH_DRAW_POINT_EN           0
 
 #if (TOUCH_LOGD_EN)

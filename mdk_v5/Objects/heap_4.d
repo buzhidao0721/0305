@@ -1,8 +1,8 @@
 .\objects\heap_4.o: ..\freertos\source\portable\memmang\heap_4.c
-.\objects\heap_4.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdlib.h
+.\objects\heap_4.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
 .\objects\heap_4.o: ..\freertos\source\include\FreeRTOS.h
-.\objects\heap_4.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stddef.h
-.\objects\heap_4.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\heap_4.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stddef.h
+.\objects\heap_4.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\heap_4.o: ..\freertos\FreeRTOSConfig.h
 .\objects\heap_4.o: ..\freertos\source\include\projdefs.h
 .\objects\heap_4.o: ..\freertos\source\include\portable.h

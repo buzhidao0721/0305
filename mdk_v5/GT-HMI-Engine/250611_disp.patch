@@ -1,0 +1,81 @@
+diff --git a/mdk_v5/GT-HMI-Engine/src/core/gt_disp.c b/mdk_v5/GT-HMI-Engine/src/core/gt_disp.c
+index b1ecb86..f25dcd5 100644
+--- a/mdk_v5/GT-HMI-Engine/src/core/gt_disp.c
++++ b/mdk_v5/GT-HMI-Engine/src/core/gt_disp.c
+@@ -31,10 +31,10 @@
+     /**
+      * @brief 0[defalut]: Close the page stack log
+      */
+-    #define _GT_STACK_USE_LOADING_LOG   0
++    #define _GT_STACK_USE_LOADING_LOG   1
+ #endif
+ 
+-
++_Bool ui_flag = false;              //界面內存清理完成判斷
+ /* private typedef ------------------------------------------------------*/
+ 
+ typedef enum{
+@@ -186,6 +186,8 @@ static void _scr_anim_del_ready_cb(struct gt_anim_s * anim) {
+     gt_obj_st * old_scr = (gt_obj_st * )anim->tar;
+     old_scr->using = 0;
+     _gt_obj_class_destroy(old_scr);
++    ui_flag = true;
++
+ }
+ 
+ #if GT_USE_SCREEN_ANIM
+@@ -739,6 +741,8 @@ static gt_obj_st * _create_scr_by_id(gt_scr_id_t scr_id) {
+ /* global functions / API interface -------------------------------------*/
+ gt_scr_id_t gt_disp_stack_go_back(gt_stack_size_t step)
+ {
++    if(ui_flag = false)return -1;
++    ui_flag = false;
+     gt_scr_stack_item_st * target = NULL;
+     gt_disp_st * disp = gt_disp_get_default();
+     gt_obj_st * scr_old = gt_disp_get_scr();
+@@ -746,6 +750,7 @@ gt_scr_id_t gt_disp_stack_go_back(gt_stack_size_t step)
+ 
+     if (step <= 0) {
+         target = gt_scr_stack_peek();
++	    delay_ms(200);
+         return target ? target->prev_scr_id : -1;
+     }
+ 
+@@ -811,12 +816,15 @@ gt_scr_id_t gt_disp_stack_go_back(gt_stack_size_t step)
+ #endif
+         gt_disp_load_scr_anim(new_item.current_scr, new_item.anim_type, new_item.time, new_item.delay, true);
+     }
++	delay_ms(200);
+ 
+     return new_item.current_scr_id;
+ }
+ 
+ void gt_disp_stack_load_scr(gt_scr_id_t scr_id)
+ {
++    if(ui_flag = false)return;
++    ui_flag = false;
+     gt_disp_stack_param_st param = {
+         .scr_id = scr_id,
+         .type = GT_SCR_ANIM_TYPE_NONE,
+@@ -828,10 +836,13 @@ void gt_disp_stack_load_scr(gt_scr_id_t scr_id)
+ #endif
+     };
+     gt_disp_stack_load_scr_anim_st(&param);
++	delay_ms(500);
+ }
+ 
+ void gt_disp_stack_load_scr_anim(gt_scr_id_t scr_id, gt_scr_anim_type_et type, uint32_t time, uint32_t delay, bool del_prev_scr)
+ {
++    if(ui_flag = false)return;
++    ui_flag = false;
+     gt_disp_stack_param_st param = {
+         .scr_id = scr_id,
+         .type = type,
+@@ -843,6 +854,7 @@ void gt_disp_stack_load_scr_anim(gt_scr_id_t scr_id, gt_scr_anim_type_et type, u
+ #endif
+     };
+     gt_disp_stack_load_scr_anim_st(&param);
++	delay_ms(500);
+ }
+ 
+ gt_disp_stack_res_st gt_disp_stack_push_scr_only_st(gt_disp_stack_param_st const * const param)

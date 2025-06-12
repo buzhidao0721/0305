@@ -73,14 +73,64 @@ typedef enum {
 /* global functions / API interface -------------------------------------*/
 gt_res_t gt_obj_set_area(gt_obj_st * obj, gt_area_st area);
 void gt_obj_set_pos(gt_obj_st * obj, gt_size_t x, gt_size_t y);
-void _gt_obj_move_child_by(gt_obj_st * obj, gt_size_t dx, gt_size_t dy);
+void gt_obj_set_pos_anim(gt_obj_st * obj, gt_size_t x, gt_size_t y);
+void gt_obj_set_pos_step(gt_obj_st * obj, gt_size_t step_x, gt_size_t step_y);
+
+#if GT_USE_CUSTOM_TOUCH_EXPAND_SIZE
+/**
+ * @brief Enabled custom touch expand size, such as:
+ *      widget size: 20x20,  expand size: (5, 10), touch size: 30x40.
+ * [Default val: 0] widget default display size
+ * @param obj
+ * @param hor horizontal expand size
+ * @param ver vertical expand size
+ */
+void gt_obj_set_touch_expand_area(gt_obj_st * obj, gt_size_t hor, gt_size_t ver);
+#endif
+
+/**
+ * @brief Set the object's position relative to the target object
+ *
+ * @param obj which need to be change position
+ * @param target base on target object to set obj's position;
+ *              NULL: base on parent object
+ * @param diff_x offset
+ * @param diff_y offset
+ */
+void gt_obj_set_pos_relative(gt_obj_st * obj, gt_obj_st * target, gt_size_t diff_x, gt_size_t diff_y);
+void gt_obj_set_pos_always_full_display(gt_obj_st * obj, gt_size_t x, gt_size_t y);
+/**
+ * @brief
+ *
+ * @param obj
+ * @param diff_x different offset
+ * @param diff_y different offset
+ */
+void _gt_obj_move_child_by(gt_obj_st * obj, gt_size_t diff_x, gt_size_t diff_y);
+
 void gt_obj_set_size(gt_obj_st * obj, uint16_t w, uint16_t h);
+void gt_obj_set_size_anim(gt_obj_st * obj, uint16_t w, uint16_t h);
+void gt_obj_set_size_step(gt_obj_st * obj, gt_size_t step_w, gt_size_t step_h);
+
 void gt_obj_set_x(gt_obj_st * obj, gt_size_t x);
+void gt_obj_set_x_anim(gt_obj_st * obj, gt_size_t x);
+void gt_obj_set_x_step(gt_obj_st * obj, gt_size_t step_x);
+
 void gt_obj_set_y(gt_obj_st * obj, gt_size_t y);
+void gt_obj_set_y_anim(gt_obj_st * obj, gt_size_t y);
+void gt_obj_set_y_step(gt_obj_st * obj, gt_size_t step_y);
+
 void gt_obj_set_w(gt_obj_st * obj, uint16_t w);
+void gt_obj_set_w_anim(gt_obj_st * obj, uint16_t w);
+void gt_obj_set_w_step(gt_obj_st * obj, gt_size_t step_w);
+
 void gt_obj_set_h(gt_obj_st * obj, uint16_t h);
+void gt_obj_set_h_anim(gt_obj_st * obj, uint16_t h);
+void gt_obj_set_h_step(gt_obj_st * obj, gt_size_t step_h);
 
 void gt_obj_set_opa(gt_obj_st * obj, gt_opa_t opa);
+void gt_obj_set_opa_anim(gt_obj_st * obj, gt_opa_t opa);
+void gt_obj_set_opa_step(gt_obj_st * obj, gt_size_t step_opa);
 
 gt_size_t gt_obj_get_x(gt_obj_st * obj);
 gt_size_t gt_obj_get_y(gt_obj_st * obj);
@@ -108,6 +158,14 @@ void gt_obj_set_focus_disabled(gt_obj_st * obj, gt_disabled_et is_disabled);
 bool gt_obj_is_focus_disabled(gt_obj_st * obj);
 
 /**
+ * @brief focus box skip current object to childs
+ *
+ * @param obj
+ * @param is_skip true: skip, false: not skip
+ */
+void gt_obj_set_focus_skip(gt_obj_st * obj, bool is_skip);
+bool gt_obj_is_focus_skip(gt_obj_st * obj);
+/**
  * @brief Set the obj's fixed state, The scrolling property depends on the parent class
  *
  * @param obj
@@ -133,15 +191,6 @@ bool gt_obj_get_overflow(gt_obj_st * obj);
  */
 void gt_obj_set_inside(gt_obj_st * obj, bool is_inside);
 bool gt_obj_get_inside(gt_obj_st * obj);
-
-/**
- * @brief Draw the vertical septal line
- *
- * @param obj
- * @param enabled true: enabled, false: disabled
- */
-void gt_obj_set_septal_line(gt_obj_st * obj, bool enabled);
-bool gt_obj_get_septal_line(gt_obj_st * obj);
 
 void gt_obj_set_mask_effect(gt_obj_st * obj, bool is_keep_alive);
 bool gt_obj_get_mask_effect(gt_obj_st * obj);
@@ -253,16 +302,23 @@ void gt_obj_set_untouchability(gt_obj_st * obj, bool is_untouchability);
 bool gt_obj_is_untouchability(gt_obj_st * obj);
 
 /**
- * @brief Reduce the object background area
+ * @brief focus_w the object focus width
  *
  * @param obj
- * @param reduce REDUCE_DEFAULT [default]: 2
+ * @param focus_w FOCUS_W_DEFAULT [default]: 2
  */
-void gt_obj_set_reduce(gt_obj_st * obj, uint8_t reduce);
+void gt_obj_set_focus_w(gt_obj_st * obj, uint8_t focus_w);
 
-uint8_t gt_obj_get_reduce(gt_obj_st * obj);
+uint8_t gt_obj_get_focus_w(gt_obj_st * obj);
+
+void gt_obj_set_focus_gap(gt_obj_st * obj, uint8_t focus_gap);
+uint8_t gt_obj_get_focus_gap(gt_obj_st * obj);
+uint16_t gt_obj_get_focus_offset_value(gt_obj_st * obj);
+
 
 void gt_obj_set_radius(gt_obj_st * obj, gt_radius_t radius);
+void gt_obj_set_radius_anim(gt_obj_st * obj, gt_radius_t radius);
+void  gt_obj_set_radius_step(gt_obj_st * obj, gt_radius_t step_radius);
 
 gt_radius_t gt_obj_get_radius(gt_obj_st * obj);
 
@@ -282,6 +338,27 @@ void gt_obj_set_row_layout(gt_obj_st * obj, bool is_row_layout);
  */
 void gt_obj_set_grow_invert(gt_obj_st * obj, bool is_grow_invert);
 
+/**
+ * @brief Enabled or disabled swipe direction, need to binding event callback,
+ *      such as: GT_EVENT_TYPE_SWIPE_UP, ...DOWN, ...LEFT, ...RIGHT;
+ *      [Warn]: Object must set fixed prop to false!
+ * @ref gt_event_type_et
+ *
+ * @param obj
+ * @param enabled false[default]: disabled; true: enabled
+ */
+void gt_obj_set_swipe_dir(gt_obj_st * obj, bool enabled);
+
+/**
+ * @brief Get object is enabled swipe direction callback function.
+ *
+ * @param obj
+ * @return true
+ * @return false
+ */
+bool gt_obj_get_swipe_dir_enabled(gt_obj_st * obj);
+
+gt_size_t gt_obj_get_reduce(gt_obj_st * obj);
 #ifdef __cplusplus
 } /*extern "C"*/
 #endif

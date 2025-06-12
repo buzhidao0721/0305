@@ -525,6 +525,30 @@ error_status usb_vcp_send_data(void *udev, uint8_t *send_data, uint16_t len)
 }
 
 /**
+  * @brief  usb device class recv data
+  * @param  udev: to the structure of usbd_core_type
+  * @param  send_data: send data buffer
+  * @param  len: send length
+  * @retval error status                            
+  */
+error_status usb_vcp_receive_data(void *udev, uint8_t *recv_data, uint16_t len)
+{
+  error_status status = SUCCESS;
+  usbd_core_type *pudev = (usbd_core_type *)udev;
+  cdc_msc_struct_type *pcdc = (cdc_msc_struct_type *)pudev->class_handler->pdata;
+  if(pcdc->g_rx_completed)
+  {
+    pcdc->g_rx_completed = 0;
+    usbd_ept_recv(pudev, USBD_CDC_BULK_OUT_EPT, recv_data, len);
+  }
+  else
+  {
+    status = ERROR;
+  }
+  return status;
+}
+
+/**
   * @brief  usb device function
   * @param  udev: to the structure of usbd_core_type
   * @param  cmd: request number

@@ -19,10 +19,14 @@ static gt_obj_st * img2 = NULL;
 static gt_obj_st * img3 = NULL;
 static gt_obj_st * rect3 = NULL;
 static gt_obj_st * rect4 = NULL;
+static gt_obj_st * rect5 = NULL;
+static gt_obj_st * rect6 = NULL;
+static gt_obj_st * rect7 = NULL;
+static gt_obj_st * rect8 = NULL;
+static gt_obj_st * rect9 = NULL;
 static gt_obj_st * lab12 = NULL;
 static gt_obj_st * lab13 = NULL;
 static gt_obj_st * bar1 = NULL;
-static gt_obj_st * rect5 = NULL;
 static gt_obj_st * lab14 = NULL;
 static gt_obj_st * lab15 = NULL;
 static gt_obj_st * lab16 = NULL;
@@ -35,9 +39,10 @@ static gt_obj_st * lab21 = NULL;
 
 static char buffer[50];
 
-static _gt_timer_st * timer_run_300msec;
-static _gt_timer_st * run_progress;
+static _gt_timer_st * timer_run_300msec = NULL;
+static _gt_timer_st * run_progress = NULL ;
 
+extern uint32_t MotorRunFlag; 
 extern int BlevelData[4];
 
 SeqBolusModeRun SeqBolus_ModeRun;
@@ -111,14 +116,14 @@ static unsigned int pressureAD = 0;
 static unsigned int UltrasonicTimeMS; //计算当前速度下超声检查时间
 static unsigned int AcBubTimeNumMs;   //在当前速度下累计气泡达到设置值需要的毫秒
 static int num=10;
-
-
+extern SeqMode_Run SeqMode_run;
+static double generalbolus_value;
 static void btn1_0_cb(gt_event_st * e) {
 	char buffer[30];
-	sprintf(buffer,"%.2f",GetNowcumulant());
+	snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant());
 	not_first_start_write_history_info(EA_stop,Ev_GetVolume,buffer);
 	
-	gt_event_send(SeqBolusRun,MY_MOTOR_RUN,NULL);
+	//gt_event_send(SeqBolusRun,MY_MOTOR_RUN,NULL);
 	ClearAlarm(ALARM_INFUSION_DRAIN);
 	ClearAlarm(ALARM_HYPERACOUSTIC);
 	ClearAlarm(ALARM_CUMULANT_BUBBLE);
@@ -126,7 +131,9 @@ static void btn1_0_cb(gt_event_st * e) {
 	ClearAlarm(ALARM_UNDERBLOCKING);
 	ClearAlarm(ALARM_SYSTEM_FAILURE);
 	ClearAlarm(ALARM_INFUSION_OFF);
+	//*SeqMode_run.quantity1 = SequenMode.S1VTBI - sg_NowCumulant;
 	
+	SequenMode.S1VTBI = generalbolus_value - sg_NowCumulant;
 	img2 = NULL;
 	lab16 = NULL;
 	bar1 = NULL;
@@ -138,7 +145,6 @@ static void btn1_0_cb(gt_event_st * e) {
 	//进度条停
 	DEL_TIMER_VAL(run_progress);
 	DEL_TIMER_VAL(timer_run_300msec);
-	
 	
 	gt_disp_stack_go_back(2);
 }
@@ -160,6 +166,8 @@ static void btn2_0_cb(gt_event_st * e) {
 	ClearAlarm(ALARM_NEAR_DONE); SetNerDoneFlag(0);
 	SetNowcumulant(sg_NowCumulant);
 	TMC2226_MotorStop();
+	//*SeqMode_run.quantity1 = SequenMode.S1VTBI - sg_NowCumulant; 
+	SequenMode.S1VTBI = generalbolus_value - sg_NowCumulant;
 	
 	img2 = NULL;
 	lab16 = NULL;
@@ -176,20 +184,18 @@ static void btn2_0_cb(gt_event_st * e) {
 	DEL_TIMER_VAL(run_progress);
 	DEL_TIMER_VAL(timer_run_300msec);
 	
-	sprintf(buffer,"%.2f",GetNowcumulant());
+	snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant());
 	not_first_start_write_history_info(EA_stop,Ev_GetVolume,buffer);
 	gt_disp_stack_go_back(3);
 	
 }
 
 static void run_progress_func(struct _gt_timer_s *timer){
-	
 	if(num -- <= 0)
 	{
 		num = 10;
 	}
 	gt_obj_set_pos(img2, 8+20*num, 280);
-
 }
 
 static void MotorRun(gt_event_st * e){
@@ -227,7 +233,7 @@ static void Timer_OneSecond(gt_event_st * e){
 	if(*Bolus_ModeRun.quantity != 0 )
 	{
 		sg_surplustime = CalSurplusTime(*Bolus_ModeRun.quantity,*Bolus_ModeRun.speed);
-		sprintf(buffer,"%d:%d:%d",sg_surplustime.hour,sg_surplustime.min,sg_surplustime.sec);
+		snprintf(buffer,sizeof(buffer),"%d:%d:%d",sg_surplustime.hour,sg_surplustime.min,sg_surplustime.sec);
 		gt_label_set_text(lab16,buffer);
 
 		if(JudgedYesNoAlarm(ALARM_INFUSION_DRAIN) == false)
@@ -305,7 +311,7 @@ static void Timer_OneSecond(gt_event_st * e){
 		//绿色
 		gt_progress_bar_set_color_act(bar1, gt_color_hex(0x00ff00));
 	}
-	sprintf(temp2,"%.1f",Pressuredata);
+	snprintf(temp2,sizeof(temp2),"%.1f",Pressuredata);
 	gt_label_set_text(lab13,temp2);
 
 }
@@ -325,13 +331,13 @@ static void Timer_300mSecond(struct _gt_timer_s *timer){
 		{
 			*Bolus_ModeRun.quantity = sg_quanbegin - sg_NowCumulant;
 
-			sprintf(buffer,"%.2f",*Bolus_ModeRun.quantity);
+			snprintf(buffer,sizeof(buffer),"%.2f",*Bolus_ModeRun.quantity);
 			gt_label_set_text(lab11,buffer);
 
-			sprintf(buffer,"%.2f",sg_NowCumulant);
+			snprintf(buffer,sizeof(buffer),"%.2f",sg_NowCumulant);
 			gt_label_set_text(lab19,buffer);
 
-			sprintf(buffer,"%.2f",sg_cumlant+sg_NowCumulant); 
+			snprintf(buffer,sizeof(buffer),"%.2f",sg_cumlant+sg_NowCumulant); 
 			gt_label_set_text(lab20,buffer);
 
 			//输液完成
@@ -339,13 +345,14 @@ static void Timer_300mSecond(struct _gt_timer_s *timer){
 			{
 				*Bolus_ModeRun.quantity = 0.0;
 				sg_NowCumulant = sg_quanbegin;
+				SequenMode.S1VTBI = generalbolus_value - sg_NowCumulant;
 				if(SystemMaintain.KVOState)
 				{
 					SetNowcumulant(sg_NowCumulant);
-					sprintf(buffer,"%.2f",GetNowcumulant()); 
+					snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant()); 
 					gt_label_set_text(lab20,buffer);
 
-					sprintf(buffer,"%.2f",sg_NowCumulant);
+					snprintf(buffer,sizeof(buffer),"%.2f",sg_NowCumulant);
 					gt_label_set_text(lab19,buffer);
 					if(JudgedYesNoAlarm(ALARM_NEAR_DONE))
 					{ 
@@ -355,8 +362,7 @@ static void Timer_300mSecond(struct _gt_timer_s *timer){
 					/*输液完成报警*/
 					AddAlarm(ALARM_INFUSION_DRAIN);
 					UnLock(ParamSetting.LockTime); /*解锁*/
-
-					gt_event_send(btn2,GT_EVENT_TYPE_INPUT_RELEASED,"1");
+					btn2_0_cb(NULL);
 				}
 				else
 				{
@@ -364,10 +370,10 @@ static void Timer_300mSecond(struct _gt_timer_s *timer){
 					{
 						TMC2226_MotorStop();
 						
-						sprintf(buffer,"%.2f",GetNowcumulant()+sg_NowCumulant); 
+						snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant()+sg_NowCumulant); 
 						gt_label_set_text(lab20,buffer);
 
-						sprintf(buffer,"%.2f",sg_NowCumulant);
+						snprintf(buffer,sizeof(buffer),"%.2f",sg_NowCumulant);
 						gt_label_set_text(lab19,buffer);
 
 						/*设置运行条停止*/
@@ -396,19 +402,18 @@ static void Timer_300mSecond(struct _gt_timer_s *timer){
 			SetNerDoneFlag(0);
 			SetNowcumulant(sg_NowCumulant);
 			TMC2226_MotorStop();
-
+			
+			SequenMode.S1VTBI = generalbolus_value - sg_NowCumulant;
 			//进度条停
 			DEL_TIMER_VAL(run_progress);
 			DEL_TIMER_VAL(timer_run_300msec);
-			sprintf(buffer,"%.2f",GetNowcumulant());
+			snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant());
 			not_first_start_write_history_info(EA_stop,Ev_GetVolume,buffer);
 			gt_disp_stack_go_back(2);
 		}
-
-
 	}
 /********************************报警判断**************************************/
-#if sg_debug
+#if 1
 	/*测试临时关闭，正式使用需要打开！！！！！！！！！！！！！！！！！！！*/
 
 
@@ -550,59 +555,91 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	auto_bolus = true; //默认为电机屏幕进来的,如有修改会在消息队列里修改
 
 	//写历史记录
-	sprintf(buffer,"%.2fml/h,%.2fml.  %s",*Bolus_ModeRun.speed,*Bolus_ModeRun.quantity,InfusionNow.drugname);
+	snprintf(buffer,sizeof(buffer),"%.2fml/h,%.2fml.  %s",*Bolus_ModeRun.speed,*Bolus_ModeRun.quantity,InfusionNow.drugname);
 	not_first_start_write_history_info(EA_start,Ev_EnterBlous,buffer);
-
+	MotorRunFlag = 0;
 	pressureAD = 0;
-
+	generalbolus_value = SequenMode.S1VTBI;
 	SeqBolusRun =  gt_obj_create(NULL);
 	my_set_obj_title(SeqBolusRun,title[SystemSetting.langue][0]);
 	gt_screen_set_bgcolor(SeqBolusRun, gt_color_hex(0x000000));
-
 	gt_obj_add_event_cb(SeqBolusRun, MotorRun,MY_MOTOR_RUN, NULL);
-	
 	gt_obj_add_event_cb(SeqBolusRun, Timer_OneSecond,MY_ONE_SECONDS_TIME, NULL);
-
 	gt_obj_add_event_cb(SeqBolusRun,updata_EVENT,MY_EVENT_UPDATA,NULL);
+	btn1 = NULL;
+	lab2 = NULL;
+	lab3 = NULL;
+	lab4 = NULL;
+	lab5 = NULL;
+	lab6 = NULL;
+	lab7 = NULL;
+	lab8 = NULL;
+	lab9 = NULL;
+	lab10 = NULL;
+	lab11 = NULL;
+	img1 = NULL;
+	img2 = NULL;
+	img3 = NULL;
+	rect3 = NULL;
+	rect4 = NULL;
+	rect5 = NULL;
+	rect6 = NULL;
+	rect7 = NULL;
+	rect8 = NULL;
+	rect9 = NULL;
+	lab12 = NULL;
+	lab13 = NULL;
+	bar1 = NULL;
+	lab14 = NULL;
+	lab15 = NULL;
+	lab16 = NULL;
+	btn2 = NULL;
+	lab17 = NULL;
+	lab18 = NULL;
+	lab19 = NULL;
+	lab20 = NULL;
+	lab21 = NULL;
 
 	/** 停止快进 */
 	btn1 = gt_btn_create(SeqBolusRun);
-	gt_obj_set_pos(btn1, 0, 215);
-	gt_obj_set_size(btn1, 105, 40);
+	gt_obj_set_pos(btn1, 0, 227);
+	gt_obj_set_size(btn1, 122, 55);
 	gt_btn_set_font_color(btn1, gt_color_hex(0x000000));
 	gt_btn_set_font_size(btn1, 24);
-	gt_btn_set_font_family_cn(btn1, 20);
-	gt_btn_set_font_family_en(btn1, 33);
-	gt_btn_set_font_family_fl(btn1, 50);
+	gt_btn_set_font_family_cn(btn1, 11);
+	gt_btn_set_font_family_en(btn1, 41);
+	gt_btn_set_font_family_fl(btn1, 53);
 	gt_btn_set_font_align(btn1, GT_ALIGN_CENTER_MID);
 	gt_btn_set_text(btn1, title[SystemSetting.langue][1]);
+	gt_btn_set_color_background(btn1, gt_color_hex(0xFF0000));
+	gt_btn_set_color_pressed(btn1, gt_color_hex(0x808080));
 	gt_btn_set_color_border(btn1, gt_color_hex(0x778899));
-	gt_btn_set_border_width(btn1, 4);
+	gt_btn_set_border_width(btn1, 1);
 	gt_btn_set_radius(btn1, 4);
 	gt_obj_add_event_cb(btn1, btn1_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
 	/** 快进流速 */
 	lab2 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab2, 2, 58);
+	gt_obj_set_pos(lab2, 0, 58);
 	gt_obj_set_size(lab2, 130, 35);
 	gt_label_set_font_color(lab2, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab2, 24);
-	gt_label_set_font_family_cn(lab2, 20);
-	gt_label_set_font_family_en(lab2, 33);
-	gt_label_set_font_family_fl(lab2, 50);
+	gt_label_set_font_family_cn(lab2, 11);
+	gt_label_set_font_family_en(lab2, 41);
+	gt_label_set_font_family_fl(lab2, 53);
 	gt_label_set_font_align(lab2, GT_ALIGN_LEFT);
 	gt_label_set_text(lab2, title[SystemSetting.langue][2]);
 
 	/** lab3 */
 	lab3 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab3, 134, 58);
+	gt_obj_set_pos(lab3, 134, 105);
 	gt_obj_set_size(lab3, 104, 35);
 	gt_label_set_font_color(lab3, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab3, 24);
-	gt_label_set_font_family_en(lab3, 33);
-	gt_label_set_font_family_cn(lab3, 20);
-	gt_label_set_font_family_fl(lab3, 50);
+	gt_label_set_font_family_en(lab3, 41);
+	gt_label_set_font_family_cn(lab3, 11);
+	gt_label_set_font_family_fl(lab3, 53);
 	gt_label_set_font_align(lab3, GT_ALIGN_RIGHT);
 	gt_label_set_text(lab3, "mL/h");
 
@@ -612,12 +649,12 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	gt_obj_set_pos(lab4, 0, 90);
 	gt_obj_set_size(lab4, 240, 34);
 	gt_label_set_font_color(lab4, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab4, 24);
-	gt_label_set_font_family_en(lab4, 33);
-	gt_label_set_font_family_cn(lab4, 20);
-	gt_label_set_font_family_fl(lab4, 50);
+	gt_label_set_font_size(lab4, 32);
+	gt_label_set_font_family_en(lab4, 43);
+	gt_label_set_font_family_cn(lab4, 12);
+	gt_label_set_font_family_fl(lab4, 54);
 	gt_label_set_font_align(lab4, GT_ALIGN_CENTER_MID);
-	sprintf(buffer,"%.2f",*Bolus_ModeRun.speed);
+	snprintf(buffer,sizeof(buffer),"%.2f",*Bolus_ModeRun.speed);
 	gt_label_set_text(lab4,buffer);
 
 
@@ -625,105 +662,117 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	img3 = gt_img_create(SeqBolusRun);
 	gt_obj_set_pos(img3, 10, 280);
 	gt_obj_set_size(img3, 214, 30);
-	gt_img_set_src(img3, "f:img_214x30_Runstrip.png");
+	gt_img_set_src(img3, "f:img_Runstrip_214x30.png");
 
 	/** img10 */
 	img2 = gt_img_create(SeqBolusRun);
 	gt_obj_set_pos(img2, 8+20*num, 280);
 	gt_obj_set_size(img2, 19, 30);
-	gt_img_set_src(img2, "f:img_19x30_Run.png");
+	gt_img_set_src(img2, "f:img_Run_19x30.png");
 
 
 	/** rect3 */
 	rect3 = gt_rect_create(SeqBolusRun);
-	gt_obj_set_pos(rect3, 0, 55);
-	gt_obj_set_size(rect3, 240, 152);
-	gt_obj_set_opa(rect3, GT_OPA_35);
+	gt_obj_set_pos(rect3, 0, 53);
+	gt_obj_set_size(rect3, 248, 84);
+	gt_obj_set_opa(rect3, GT_OPA_20);
 	gt_rect_set_radius(rect3, 0);
 	gt_rect_set_bg_color(rect3, gt_color_hex(0xffffff));
 	gt_rect_set_color_border(rect3, gt_color_hex(0x778899));
 	gt_rect_set_fill(rect3, 1);
-	gt_rect_set_border(rect3, 4);
 	my_rect_set_feedback(rect3,false);
+
+	/** rect4 */
+	rect4 = gt_rect_create(SeqBolusRun);
+	gt_obj_set_pos(rect4, 0, 139);
+	gt_obj_set_size(rect4, 248, 82);
+	gt_obj_set_opa(rect4, GT_OPA_20);
+	gt_rect_set_radius(rect4, 0);
+	gt_rect_set_bg_color(rect4, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect4, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect4, 1);
+	my_rect_set_feedback(rect4,false);
 
 
 	/** btn2 */
 	btn2 = gt_btn_create(SeqBolusRun);
-	gt_obj_set_pos(btn2, 134, 215);
-	gt_obj_set_size(btn2, 105, 40);
+	gt_obj_set_pos(btn2, 126, 227);
+	gt_obj_set_size(btn2, 122, 55);
 	gt_btn_set_font_color(btn2, gt_color_hex(0x000000));
 	gt_btn_set_font_size(btn2, 24);
-	gt_btn_set_font_family_cn(btn2, 20);
-	gt_btn_set_font_family_en(btn2, 33);
-	gt_btn_set_font_family_fl(btn2, 50);
+	gt_btn_set_font_family_cn(btn2, 11);
+	gt_btn_set_font_family_en(btn2, 41);
+	gt_btn_set_font_family_fl(btn2, 53);
 	gt_btn_set_font_align(btn2, GT_ALIGN_CENTER_MID);
 	gt_btn_set_text(btn2, title[SystemSetting.langue][7]);
+	gt_btn_set_color_background(btn2, gt_color_hex(0xFFFF00));
+	gt_btn_set_color_pressed(btn2, gt_color_hex(0x808080));
 	gt_btn_set_color_border(btn2, gt_color_hex(0x778899));
-	gt_btn_set_border_width(btn2, 4);
+	gt_btn_set_border_width(btn2, 1);
 	gt_btn_set_radius(btn2, 4);
 	gt_obj_add_event_cb(btn2, btn2_0_cb, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
 	/** 快进已入量 */
 	lab17 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab17, 0, 125);
+	gt_obj_set_pos(lab17, 0, 140);
 	gt_obj_set_size(lab17, 155, 35);
 	gt_label_set_font_color(lab17, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab17, 24);
-	gt_label_set_font_family_cn(lab17, 20);
-	gt_label_set_font_family_en(lab17, 33);
-	gt_label_set_font_family_fl(lab17, 50);
+	gt_label_set_font_family_cn(lab17, 11);
+	gt_label_set_font_family_en(lab17, 41);
+	gt_label_set_font_family_fl(lab17, 53);
 	gt_label_set_font_align(lab17, GT_ALIGN_LEFT);
 	gt_label_set_text(lab17,title[SystemSetting.langue][9]);
 
 	/** lab18 */
 	lab18 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab18, 133, 125);
+	gt_obj_set_pos(lab18, 133, 195);
 	gt_obj_set_size(lab18, 105, 35);
 	gt_label_set_font_color(lab18, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab18, 24);
-	gt_label_set_font_family_en(lab18, 33);
-	gt_label_set_font_family_cn(lab18, 20);
-	gt_label_set_font_family_fl(lab18, 50);
+	gt_label_set_font_family_en(lab18, 41);
+	gt_label_set_font_family_cn(lab18, 11);
+	gt_label_set_font_family_fl(lab18, 53);
 	gt_label_set_font_align(lab18, GT_ALIGN_RIGHT);
 	gt_label_set_text(lab18, "mL");
 
 
 	/** 快进已入量 */
 	lab19 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab19, 0, 162);
+	gt_obj_set_pos(lab19, 0, 168);
 	gt_obj_set_size(lab19, 240, 35);
 	gt_label_set_font_color(lab19, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab19, 24);
-	gt_label_set_font_family_en(lab19, 33);
-	gt_label_set_font_family_cn(lab19, 20);
-	gt_label_set_font_family_fl(lab19, 50);
+	gt_label_set_font_size(lab19, 32);
+	gt_label_set_font_family_en(lab19, 43);
+	gt_label_set_font_family_cn(lab19, 12);
+	gt_label_set_font_family_fl(lab19, 54);
 	gt_label_set_font_align(lab19, GT_ALIGN_CENTER_MID);
-	sprintf(buffer,"%.2f",sg_thiscumulant);
+	snprintf(buffer,sizeof(buffer),"%.2f",(float)sg_thiscumulant);
 	gt_label_set_text(lab19, buffer);
 
 
 	/** 品牌 */
 	lab5 = gt_label_create(SeqBolusRun);
 	gt_obj_set_pos(lab5, 252, 50);
-	gt_obj_set_size(lab5, 75, 35);
+	gt_obj_set_size(lab5, 100, 35);
 	gt_label_set_font_color(lab5, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab5, 24);
-	gt_label_set_font_family_cn(lab5, 20);
-	gt_label_set_font_family_en(lab5, 33);
-	gt_label_set_font_family_fl(lab5, 50);
+	gt_label_set_font_family_cn(lab5, 11);
+	gt_label_set_font_family_en(lab5, 41);
+	gt_label_set_font_family_fl(lab5, 53);
 	gt_label_set_font_align(lab5, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab5, title[SystemSetting.langue][3]);
 
 	/** 累积量 */
 	lab6 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab6, 252, 135);
-	gt_obj_set_size(lab6, 130, 25);
+	gt_obj_set_pos(lab6, 252, 127);
+	gt_obj_set_size(lab6, 100, 50);
 	gt_label_set_font_color(lab6, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab6, 24);
-	gt_label_set_font_family_cn(lab6, 20);
-	gt_label_set_font_family_en(lab6, 33);
-	gt_label_set_font_family_fl(lab6, 50);
+	gt_label_set_font_family_cn(lab6, 11);
+	gt_label_set_font_family_en(lab6, 41);
+	gt_label_set_font_family_fl(lab6, 53);
 	gt_label_set_font_align(lab6, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab6, title[SystemSetting.langue][4]);
 
@@ -731,25 +780,25 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 
 	/** 压力 */
 	lab7 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab7, 252, 230);
-	gt_obj_set_size(lab7, 85, 25);
+	gt_obj_set_pos(lab7, 252, 225);
+	gt_obj_set_size(lab7, 100, 30);
 	gt_label_set_font_color(lab7, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab7, 24);
-	gt_label_set_font_family_cn(lab7, 20);
-	gt_label_set_font_family_en(lab7, 33);
-	gt_label_set_font_family_fl(lab7, 50);
+	gt_label_set_font_family_cn(lab7, 11);
+	gt_label_set_font_family_en(lab7, 41);
+	gt_label_set_font_family_fl(lab7, 53);
 	gt_label_set_font_align(lab7, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab7, title[SystemSetting.langue][5]);
 
 
 	/** lab8 */
 	lab8 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab8, 418, 85);
+	gt_obj_set_pos(lab8, 420, 108);
 	gt_obj_set_size(lab8, 60, 25);
 	gt_label_set_font_color(lab8, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab8, 24);
-	gt_label_set_font_family_en(lab8, 30);
-	gt_label_set_font_family_cn(lab8, 20);
+	gt_label_set_font_size(lab8, 16);
+	gt_label_set_font_family_en(lab8, 39);
+	gt_label_set_font_family_cn(lab8, 9);
 	gt_label_set_font_family_fl(lab8, 50);
 	gt_label_set_font_align(lab8, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab8, "mL");
@@ -757,41 +806,41 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	
 	/** 压力单位 */
 	lab9 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab9, 380, 230);
-	gt_obj_set_size(lab9, 100, 25);
+	gt_obj_set_pos(lab9, 380, 225);
+	gt_obj_set_size(lab9, 100, 30);
 	gt_label_set_font_color(lab9, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab9, 24);
-	gt_label_set_font_family_en(lab9, 30);
-	gt_label_set_font_family_cn(lab9, 20);
-	gt_label_set_font_family_fl(lab9, 50);
+	gt_label_set_font_family_en(lab9, 41);
+	gt_label_set_font_family_cn(lab9, 11);
+	gt_label_set_font_family_fl(lab9, 53);
 	gt_label_set_font_align(lab9, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab9, GetPressUintString(ParamSetting.PressUint));
 
 
 	/** 输液器品牌名 */
 	lab10 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab10, 330, 50);
-	gt_obj_set_size(lab10, 150, 35);
+	gt_obj_set_pos(lab10, 417, 53);
+	gt_obj_set_size(lab10, 60, 35);
 	gt_label_set_font_color(lab10, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab10, 24);
-	gt_label_set_font_family_cn(lab10, 20);
-	gt_label_set_font_family_en(lab10, 33);
-	gt_label_set_font_family_fl(lab10, 50);
+	gt_label_set_font_family_cn(lab10, 11);
+	gt_label_set_font_family_en(lab10, 41);
+	gt_label_set_font_family_fl(lab10, 53);
 	gt_label_set_font_align(lab10, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab10, InfusionNow.tubename);
 
 
 	/** 待入量 */
 	lab11 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab11, 410, 112);
-	gt_obj_set_size(lab11, 70, 25);
+	gt_obj_set_pos(lab11, 380, 85);
+	gt_obj_set_size(lab11, 100, 25);
 	gt_label_set_font_color(lab11, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab11, 24);
-	gt_label_set_font_family_en(lab11, 30);
-	gt_label_set_font_family_cn(lab11, 20);
-	gt_label_set_font_family_fl(lab11, 50);
+	gt_label_set_font_family_en(lab11, 41);
+	gt_label_set_font_family_cn(lab11, 11);
+	gt_label_set_font_family_fl(lab11, 53);
 	gt_label_set_font_align(lab11, GT_ALIGN_RIGHT_MID);
-	sprintf(buffer,"%.2f",*Bolus_ModeRun.quantity);
+	snprintf(buffer,sizeof(buffer),"%.2f",(float)*Bolus_ModeRun.quantity);
 	gt_label_set_text(lab11, buffer);
 
 
@@ -799,40 +848,40 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	img1 = gt_img_create(SeqBolusRun);
 	gt_obj_set_pos(img1, 252, 257);
 	gt_obj_set_size(img1, 20, 30);
-	gt_img_set_src(img1, "f:img_20x30_46_keyboard_shift.png");
+	gt_img_set_src(img1, "f:img_46_keyboard_shift_20x30.png");
 
 
 	/** 最大压力值 */
 	lab12 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab12, 275, 257);
-	gt_obj_set_size(lab12, 50, 30);
+	gt_obj_set_pos(lab12, 275, 259);
+	gt_obj_set_size(lab12, 70, 30);
 	gt_label_set_font_color(lab12, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab12, 24);
-	gt_label_set_font_family_en(lab12, 30);
-	gt_label_set_font_family_cn(lab12, 20);
-	gt_label_set_font_family_fl(lab12, 50);
+	gt_label_set_font_family_en(lab12, 41);
+	gt_label_set_font_family_cn(lab12, 11);
+	gt_label_set_font_family_fl(lab12, 53);
 	gt_label_set_font_align(lab12, GT_ALIGN_LEFT_MID);
-	sprintf(buffer,"%.1f",PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint));
+	snprintf(buffer,sizeof(buffer),"%.1f",PressureConversion(BlevelData[ParamSetting.BlockLevel],P_mmHg,ParamSetting.PressUint));
 	gt_label_set_text(lab12, buffer);
 
 
 	/** 当前的压力值 */
 	lab13 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab13, 417, 257);
+	gt_obj_set_pos(lab13, 417, 259);
 	gt_obj_set_size(lab13, 60, 30);
 	gt_label_set_font_color(lab13, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab13, 24);
-	gt_label_set_font_family_en(lab13, 30);
-	gt_label_set_font_family_cn(lab13, 20);
-	gt_label_set_font_family_fl(lab13, 50);
+	gt_label_set_font_family_en(lab13, 41);
+	gt_label_set_font_family_cn(lab13, 11);
+	gt_label_set_font_family_fl(lab13, 53);
 	gt_label_set_font_align(lab13, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab13, "0");
 
 
 	/** 压力条 */
 	bar1 = gt_progress_bar_create(SeqBolusRun);
-	gt_obj_set_pos(bar1, 252, 290);
-	gt_obj_set_size(bar1, 225, 23);
+	gt_obj_set_pos(bar1, 254, 290);
+	gt_obj_set_size(bar1, 220, 23);
 	gt_progress_bar_set_start_end(bar1, 0, 100);
 	gt_progress_bar_set_pos(bar1, 50);
 	gt_progress_bar_set_color_act(bar1, gt_color_hex(0x00ff00));
@@ -842,25 +891,25 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 
 	/** 剩余时间 */
 	lab14 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab14, 252, 185);
-	gt_obj_set_size(lab14, 130, 25);
+	gt_obj_set_pos(lab14, 252, 175);
+	gt_obj_set_size(lab14, 110, 50);
 	gt_label_set_font_color(lab14, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab14, 24); 
-	gt_label_set_font_family_cn(lab14, 20);
-	gt_label_set_font_family_en(lab14, 33);
-	gt_label_set_font_family_fl(lab14, 50);
+	gt_label_set_font_family_cn(lab14, 11);
+	gt_label_set_font_family_en(lab14, 41);
+	gt_label_set_font_family_fl(lab14, 53);
 	gt_label_set_font_align(lab14, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab14, title[SystemSetting.langue][6]);
 
 
 	/** lab15 */
 	lab15 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab15, 378, 185);
+	gt_obj_set_pos(lab15, 378, 202);
 	gt_obj_set_size(lab15, 100, 25);
 	gt_label_set_font_color(lab15, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab15, 24);
-	gt_label_set_font_family_en(lab15, 30);
-	gt_label_set_font_family_cn(lab15, 20);
+	gt_label_set_font_size(lab15, 16);
+	gt_label_set_font_family_en(lab15, 39);
+	gt_label_set_font_family_cn(lab15, 9);
 	gt_label_set_font_family_fl(lab15, 50);
 	gt_label_set_font_align(lab15, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab15, "h:m:s");
@@ -868,35 +917,23 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	
 	/** lab16 */
 	lab16 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab16, 354, 212);
-	gt_obj_set_size(lab16, 124, 23);
+	gt_obj_set_pos(lab16, 354, 180);
+	gt_obj_set_size(lab16, 124, 25);
 	gt_label_set_font_color(lab16, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab16, 24);
-	gt_label_set_font_family_en(lab16, 30);
-	gt_label_set_font_family_cn(lab16, 20);
-	gt_label_set_font_family_fl(lab16, 50);
+	gt_label_set_font_family_en(lab16, 41);
+	gt_label_set_font_family_cn(lab16, 11);
+	gt_label_set_font_family_fl(lab16, 53);
 	gt_label_set_font_align(lab16, GT_ALIGN_RIGHT_MID);
-	sprintf(buffer,"%d:%d:%d",Bolus_ModeRun.time->hour, Bolus_ModeRun.time->min,Bolus_ModeRun.time->sec);
+	snprintf(buffer,sizeof(buffer),"%d:%d:%d",Bolus_ModeRun.time->hour, Bolus_ModeRun.time->min,Bolus_ModeRun.time->sec);
 	gt_label_set_text(lab16, buffer);
-
-	/** rect4 */
-	rect4 = gt_rect_create(SeqBolusRun);
-	gt_obj_set_pos(rect4, 250, 50);
-	gt_obj_set_size(rect4, 230, 270);
-	gt_obj_set_opa(rect4, GT_OPA_35);
-	gt_rect_set_radius(rect4, 0);
-	gt_rect_set_bg_color(rect4, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect4, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect4, 1);
-	gt_rect_set_border(rect4, 4);
-	my_rect_set_feedback(rect4,false);
 
 
 	/** rect5 */
 	rect5 = gt_rect_create(SeqBolusRun);
-	gt_obj_set_pos(rect5, 245, 50);
-	gt_obj_set_size(rect5, 3, 270);
-	gt_obj_set_opa(rect5, GT_OPA_25);
+	gt_obj_set_pos(rect5, 250, 53);
+	gt_obj_set_size(rect5, 230, 31);
+	gt_obj_set_opa(rect5, GT_OPA_20);
 	gt_rect_set_radius(rect5, 0);
 	gt_rect_set_bg_color(rect5, gt_color_hex(0xffffff));
 	gt_rect_set_color_border(rect5, gt_color_hex(0xffffff));
@@ -904,41 +941,85 @@ gt_obj_st * gt_init_SeqBolusRun(void)
 	gt_rect_set_border(rect5, 0);
 	my_rect_set_feedback(rect5,false);
 
+	/** rect6 */
+	rect6 = gt_rect_create(SeqBolusRun);
+	gt_obj_set_pos(rect6, 250, 86);
+	gt_obj_set_size(rect6, 230, 42);
+	gt_obj_set_opa(rect6, GT_OPA_20);
+	gt_rect_set_radius(rect6, 0);
+	gt_rect_set_bg_color(rect6, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect6, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect6, 1);
+	my_rect_set_feedback(rect6,false);
+
+	/** rect7 */
+	rect7 = gt_rect_create(SeqBolusRun);
+	gt_obj_set_pos(rect7, 250, 130);
+	gt_obj_set_size(rect7, 230, 45);
+	gt_obj_set_opa(rect7, GT_OPA_20);
+	gt_rect_set_radius(rect7, 0);
+	gt_rect_set_bg_color(rect7, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect7, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect7, 1);
+	my_rect_set_feedback(rect7,false);
+
+	/** rect8 */
+	rect8 = gt_rect_create(SeqBolusRun);
+	gt_obj_set_pos(rect8, 250, 177);
+	gt_obj_set_size(rect8, 230, 44);
+	gt_obj_set_opa(rect8, GT_OPA_20);
+	gt_rect_set_radius(rect8, 0);
+	gt_rect_set_bg_color(rect8, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect8, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect8, 1);
+	my_rect_set_feedback(rect8,false);
+
+	/** rect9 */
+	rect9 = gt_rect_create(SeqBolusRun);
+	gt_obj_set_pos(rect9, 250, 223);
+	gt_obj_set_size(rect9, 230, 97);
+	gt_obj_set_opa(rect9, GT_OPA_20);
+	gt_rect_set_radius(rect9, 0);
+	gt_rect_set_bg_color(rect9, gt_color_hex(0xffffff));
+	gt_rect_set_color_border(rect9, gt_color_hex(0x778899));
+	gt_rect_set_fill(rect9, 1);
+	my_rect_set_feedback(rect9,false);
+
 	/** 快进代入量 */
 	lab18 = gt_label_create(SeqBolusRun);
 	gt_obj_set_pos(lab18, 252, 84);
-	gt_obj_set_size(lab18, 130, 25);
+	gt_obj_set_size(lab18, 120, 30);
 	gt_label_set_font_color(lab18, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab18, 24);
-	gt_label_set_font_family_cn(lab18, 20);
-	gt_label_set_font_family_en(lab18, 33);
-	gt_label_set_font_family_fl(lab18, 50);
+	gt_label_set_font_family_cn(lab18, 11);
+	gt_label_set_font_family_en(lab18, 41);
+	gt_label_set_font_family_fl(lab18, 53);
 	gt_label_set_font_align(lab18, GT_ALIGN_LEFT_MID);
 	gt_label_set_text(lab18, title[SystemSetting.langue][8]);
 
 	/** lab21 */
 	lab21 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab21, 419, 135);
-	gt_obj_set_size(lab21, 60, 24);
+	gt_obj_set_pos(lab21, 420, 156);
+	gt_obj_set_size(lab21, 60, 25);
 	gt_label_set_font_color(lab21, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab21, 24);
-	gt_label_set_font_family_en(lab21, 30);
-	gt_label_set_font_family_cn(lab21, 20);
+	gt_label_set_font_size(lab21, 16);
+	gt_label_set_font_family_en(lab21, 39);
+	gt_label_set_font_family_cn(lab21, 9);
 	gt_label_set_font_family_fl(lab21, 50);
 	gt_label_set_font_align(lab21, GT_ALIGN_RIGHT_MID);
 	gt_label_set_text(lab21, "mL");
 
 	/** 累积量 */
 	lab20 = gt_label_create(SeqBolusRun);
-	gt_obj_set_pos(lab20, 410, 163);
+	gt_obj_set_pos(lab20, 410, 130);
 	gt_obj_set_size(lab20, 70, 25);
 	gt_label_set_font_color(lab20, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab20, 24);
-	gt_label_set_font_family_en(lab20, 30);
-	gt_label_set_font_family_cn(lab20, 20);
-	gt_label_set_font_family_fl(lab20, 50);
+	gt_label_set_font_family_en(lab20, 41);
+	gt_label_set_font_family_cn(lab20, 11);
+	gt_label_set_font_family_fl(lab20, 53);
 	gt_label_set_font_align(lab20, GT_ALIGN_RIGHT_MID);
-	sprintf(buffer,"%.2f",GetNowcumulant());
+	snprintf(buffer,sizeof(buffer),"%.2f",GetNowcumulant());
 	gt_label_set_text(lab20, buffer);
 
 	timer_run_300msec = _gt_timer_create(Timer_300mSecond,300,NULL);

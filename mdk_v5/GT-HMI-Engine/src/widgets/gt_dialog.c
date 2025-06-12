@@ -284,7 +284,7 @@ static gt_obj_st * _create_cancel_btn(gt_obj_st * dialog, gt_event_cb_t cancel_c
     gt_btn_set_radius(cancel_btn, _BTN_SIZE_16 >> 2);
     gt_obj_set_inside(cancel_btn, true);
     if (cancel_cb) {
-        gt_obj_add_event_cb(cancel_btn, cancel_cb, GT_EVENT_TYPE_INPUT_RELEASED, cancel_cb_user_data);
+        gt_obj_add_event_cb(cancel_btn, cancel_cb, GT_EVENT_TYPE_INPUT_PRESSED, cancel_cb_user_data);
     }
     gt_obj_add_event_cb(cancel_btn, _close_release_cb, GT_EVENT_TYPE_INPUT_RELEASED, dialog);
 
@@ -295,8 +295,8 @@ static void _set_confirm_btn_pos(gt_obj_st * confirm, gt_obj_st * dialog) {
     if (NULL == confirm) {
         return ;
     }
-    confirm->area.w = _BTN_SIZE_16 << 1;
-    confirm->area.h = _BTN_SIZE_16;
+    confirm->area.w = _BTN_SIZE_24 << 1;
+    confirm->area.h = _BTN_SIZE_24;
     confirm->area.x = dialog->area.x + dialog->area.w - confirm->area.w - (_PADDING_HOR << 1);
     confirm->area.y = dialog->area.y + dialog->area.h - confirm->area.h - _PADDING_VER;
 }

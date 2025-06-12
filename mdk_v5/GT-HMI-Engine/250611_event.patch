@@ -1,0 +1,181 @@
+diff --git a/mdk_v5/GT-HMI-Engine/src/core/gt_event.c b/mdk_v5/GT-HMI-Engine/src/core/gt_event.c
+index 4cd22d9..1d246ee 100644
+--- a/mdk_v5/GT-HMI-Engine/src/core/gt_event.c
++++ b/mdk_v5/GT-HMI-Engine/src/core/gt_event.c
+@@ -37,9 +37,43 @@
+ 
+ 
+ /* static functions -----------------------------------------------------*/
+-static void _gt_event_node_push(gt_event_st * e) {
++static gt_res_t _gt_event_node_push(gt_event_st * e) {
++    gt_event_st * ptr = _GT_GC_GET_ROOT(_gt_event_node_header_ll);
++
++    while (ptr) {
++        if (e == ptr) {
++            return GT_RES_FAIL;
++        }
++        if (ptr->code == e->code && ptr->origin == e->origin) {
++            return GT_RES_FAIL;
++        }
++        if(NULL == ptr->prev)
++        {
++            return GT_RES_FAIL;
++        }
++        ptr = ptr->prev;
++    }
+     e->prev = _GT_GC_GET_ROOT(_gt_event_node_header_ll);
+     _GT_GC_GET_ROOT(_gt_event_node_header_ll) = e;
++    return GT_RES_OK;
++}
++
++#if 0
++//DEBUG USE
++static bool check_list_cycle(gt_obj_event_attr_st * head) {
++    gt_obj_event_attr_st *slow = head, *fast = head;
++    while (fast && fast->next_ptr) {
++        slow = slow->next_ptr;
++        fast = fast->next_ptr->next_ptr;
++        if (slow == fast) return true; // ï¿½ï¿½âµ½ï¿½ï¿½
++    }
++    return false; // ï¿½Ş»ï¿½
++}
++#endif
++
++static bool is_valid_memory_address(uint32_t addr) {
++    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½MCUï¿½Ú´ï¿½Ó³ï¿½ï¿½ï¿½ï¿½ï¿½
++    return (addr >= 0x20000000 && addr < 0x200FFFFF); // ï¿½ï¿½ï¿½ï¿½64KB RAM
+ }
+ 
+ static void _gt_event_node_pop(gt_event_st *e) {
+@@ -47,37 +81,65 @@ static void _gt_event_node_pop(gt_event_st *e) {
+ }
+ 
+ static gt_res_t _gt_event_calling_user_cb(gt_event_st * e) {
++    int timeout = 0;
+     gt_obj_event_attr_st * event_ptr = e->target->event_attr;
+     if (NULL == event_ptr) {
+         return GT_RES_OK;
+     }
++    if(gt_obj_is_disabled(e->target))
++    {
++        return GT_RES_OK;
++    }
++    timeout = 0;
+     while(event_ptr) {
+         if(event_ptr->user_cb && e->code == event_ptr->filter) {
+             e->user_data = event_ptr->user_data;
++
+             event_ptr->user_cb(e);
+         }
++        if (event_ptr && !is_valid_memory_address((uint32_t)event_ptr)) {
++            event_ptr = NULL;
++        }
+         event_ptr = event_ptr->next_ptr;
++        timeout++;
++        if(timeout>=100){
++            return GT_RES_OK;
++        }
++
+     }
+     return GT_RES_OK;
+ }
+ 
+ static gt_res_t _gt_event_calling_event_cb(gt_event_st * e) {
++
+     gt_obj_st * obj = (gt_obj_st * )e->target;
++    if(NULL == obj)
++    {
++        return GT_RES_INV;
++    }
+     GT_CHECK_BACK_VAL(obj, GT_RES_FAIL);
+-
+-    const gt_obj_class_st * class = obj->class;
+-    GT_CHECK_BACK_VAL(class, GT_RES_FAIL);
+-    GT_CHECK_BACK_VAL(class->_event_cb, GT_RES_FAIL);
+-
+-    class->_event_cb(obj, e);
++    if(NULL == obj->classes)
++    {
++        return GT_RES_INV;
++    }
++    const gt_obj_class_st * c = obj->classes;
++    GT_CHECK_BACK_VAL(c, GT_RES_FAIL);
++    GT_CHECK_BACK_VAL(c->_event_cb, GT_RES_FAIL);
++    if(NULL == c)
++    {
++        return GT_RES_INV;
++    }
++    c->_event_cb(obj, e);
+     return GT_RES_OK;
+ }
+ 
+ static gt_res_t _gt_event_send_kernel(gt_event_st * e) {
+     gt_res_t res = GT_RES_OK;
+-
++    if (e == NULL || e->target == NULL) {
++        return GT_RES_INV;
++    }
+     res = _gt_event_calling_event_cb(e);
+-    if (GT_RES_OK != res) {
++    if (GT_RES_OK != res) {                     //ä¼šåœ¨è¿™é‡Œè§¦å‘æ ˆæº¢å‡º
+         return res;
+     }
+ 
+@@ -185,13 +247,16 @@ gt_res_t gt_event_send(struct gt_obj_s * parent, gt_event_type_et event, void *
+     }
+ #endif
+     GT_CHECK_BACK_VAL(parent, GT_RES_FAIL);
+-    gt_event_st e;
+-    e.target = parent;
+-    e.origin = parent;
+-    e.code = event;
+-    e.param = parms;
+-
+-    _gt_event_node_push(&e);
++    gt_event_st e = {
++        .target = parent,
++        .origin = parent,
++        .code = event,
++        .param = parms,
++    };
++
++    if (GT_RES_FAIL == _gt_event_node_push(&e)) {
++        return GT_RES_INV;
++    }
+ 
+     gt_res_t res = _gt_event_send_kernel(&e);
+ 
+diff --git a/mdk_v5/GT-HMI-Engine/src/core/gt_event.h b/mdk_v5/GT-HMI-Engine/src/core/gt_event.h
+index dff31d1..cfae30b 100644
+--- a/mdk_v5/GT-HMI-Engine/src/core/gt_event.h
++++ b/mdk_v5/GT-HMI-Engine/src/core/gt_event.h
+@@ -64,6 +64,8 @@ typedef enum gt_event_type_e {
+     GT_EVENT_TYPE_DRAW_START,    // need to start draw widget
+     GT_EVENT_TYPE_DRAW_END,      // draw widget ok
+     GT_EVENT_TYPE_DRAW_REDRAW,
++    GT_EVENT_TYPE_SCREEN_LOAD_BEFORE,       // [Called by core inside] screen loading to draw before
++    GT_EVENT_TYPE_SCREEN_BEFORE_GO_BACK,    // [Called by core inside] screen before go back
+ 
+     /* CHANGE events */
+     GT_EVENT_TYPE_CHANGE_CHILD_REMOVE,     // [Called by core inside] remove child but not delete child
+@@ -84,13 +86,13 @@ typedef enum gt_event_type_e {
+ 
+     /* =================== User custom defined here begin =================== */
+ 
+-    MY_EVENT_UPDATA,                        //¸üĞÂÊÂ¼ş
+-    MY_ONE_SECONDS_TIME,                    //Ã¿ÃëÖÓµÄÊÂ¼ş
+-    MYHEAD_ONE_SECONDS_TIME,                //Í·²¿Ã¿ÃëÖÓµÄÊÂ¼ş
+-    MYHEAD_ONE_MIN_TIME,                    //Í·²¿Ã¿·ÖÖÓµÄÊÂ¼ş
+-    MY_PAINT_AGAIN,                         //´¥·¢ÖØĞÂ»æÖÆÊÂ¼ş
+-    MY_MOTOR_RUN,                           //µç»úÔËĞĞÊÂ¼ş
+-    MY_KEY_EVENT,                           //°´¼üÊÂ¼ş
++    MY_EVENT_UPDATA,
++    MY_ONE_SECONDS_TIME,
++    MYHEAD_ONE_SECONDS_TIME,
++    MYHEAD_ONE_MIN_TIME,
++    MY_PAINT_AGAIN,
++    MY_MOTOR_RUN,
++    MY_KEY_EVENT,
+ 
+     /* =================== User custom defined here end =================== */
+ 

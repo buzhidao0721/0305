@@ -169,15 +169,15 @@ static char * _get_time_str(_gt_clock_st * clock) {
     str_ptr = str;
     while (*pointer) {
         if (_is_double_target_ignore_case(pointer, 'h')) {
-            sprintf(str_ptr, "%02d", hours);
+            snprintf(str_ptr,sizeof(str_ptr), "%02d", hours);
             pointer += 2;
             str_ptr += 2;
         } else if (_is_double_target_ignore_case(pointer, 'm')) {
-            sprintf(str_ptr, "%02d", _get_minute(clock->time_current));
+            snprintf(str_ptr,sizeof(str_ptr), "%02d", _get_minute(clock->time_current));
             pointer += 2;
             str_ptr += 2;
         } else if (_is_double_target_ignore_case(pointer, 's')) {
-            sprintf(str_ptr, "%02d", _get_second(clock->time_current));
+            snprintf(str_ptr,sizeof(str_ptr), "%02d", _get_second(clock->time_current));
             pointer += 2;
             str_ptr += 2;
         } else {
@@ -258,8 +258,8 @@ static void _deinit_cb(gt_obj_st * obj) {
 }
 
 static void _event_cb(struct gt_obj_s * obj, gt_event_st * e) {
-    gt_event_type_et code = gt_event_get_code(e);
-    switch (code) {
+    gt_event_type_et code_val = gt_event_get_code(e);
+    switch (code_val) {
         case GT_EVENT_TYPE_UPDATE_VALUE:
         case GT_EVENT_TYPE_DRAW_START: {
             gt_disp_invalid_area(obj);

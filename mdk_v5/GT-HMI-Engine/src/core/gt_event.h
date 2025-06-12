@@ -34,14 +34,17 @@ typedef enum gt_event_type_e {
     _GT_EVENT_TYPE_INPUT_BEGIN,
 
     GT_EVENT_TYPE_INPUT_RELEASED = _GT_EVENT_TYPE_INPUT_BEGIN,     // release event
-    GT_EVENT_TYPE_INPUT_PRESSING,                                  // pressing
+    GT_EVENT_TYPE_INPUT_PRESSING,                                  // pressing, not scroll
     GT_EVENT_TYPE_INPUT_PRESSED,                                   // pressed
     GT_EVENT_TYPE_INPUT_LONG_PRESSED,
     GT_EVENT_TYPE_INPUT_PRESS_LOST,    // move off and lost focus handler
     GT_EVENT_TYPE_INPUT_SCROLL_START,
     GT_EVENT_TYPE_INPUT_SCROLL,
     GT_EVENT_TYPE_INPUT_SCROLL_END,
-    GT_EVENT_TYPE_INPUT_KEY,
+    GT_EVENT_TYPE_INPUT_KEY,                // keypad pressed event
+    GT_EVENT_TYPE_INPUT_KEY_PRESSING,       // keypad pressing event
+    GT_EVENT_TYPE_INPUT_KEY_RELEASED,       // keypad released event
+    GT_EVENT_TYPE_INPUT_KEY_LONG_PRESSED,   // keypad long pressed event
     GT_EVENT_TYPE_INPUT_FOCUSED,
     GT_EVENT_TYPE_INPUT_SCROLL_UP,
     GT_EVENT_TYPE_INPUT_SCROLL_DOWN,
@@ -64,6 +67,8 @@ typedef enum gt_event_type_e {
     GT_EVENT_TYPE_DRAW_START,    // need to start draw widget
     GT_EVENT_TYPE_DRAW_END,      // draw widget ok
     GT_EVENT_TYPE_DRAW_REDRAW,
+    GT_EVENT_TYPE_SCREEN_LOAD_BEFORE,       // [Called by core inside] screen loading to draw before
+    GT_EVENT_TYPE_SCREEN_BEFORE_GO_BACK,    // [Called by core inside] screen before go back
 
     /* CHANGE events */
     GT_EVENT_TYPE_CHANGE_CHILD_REMOVE,     // [Called by core inside] remove child but not delete child
@@ -76,6 +81,10 @@ typedef enum gt_event_type_e {
     /* scroll boundary events */
     GT_EVENT_TYPE_PULL_TO_REFRESH,         // [Called by core inside] scroll to top, pull to refresh event
     GT_EVENT_TYPE_LOAD_MORE,               // [Called by core inside] scroll to bottom, load more event
+    GT_EVENT_TYPE_SWIPE_UP,                 // [Called by core inside] Need to enabled object's swipe_dir prop
+    GT_EVENT_TYPE_SWIPE_DOWN,               // [Called by core inside] Need to enabled object's swipe_dir prop
+    GT_EVENT_TYPE_SWIPE_LEFT,               // [Called by core inside] Need to enabled object's swipe_dir prop
+    GT_EVENT_TYPE_SWIPE_RIGHT,              // [Called by core inside] Need to enabled object's swipe_dir prop
 
     /* notify event */
     GT_EVENT_TYPE_NOTIFY_CLOSE,     // notify widget to close
@@ -84,13 +93,13 @@ typedef enum gt_event_type_e {
 
     /* =================== User custom defined here begin =================== */
 
-    MY_EVENT_UPDATA,                        //更新事件
-    MY_ONE_SECONDS_TIME,                    //每秒钟的事件
-    MYHEAD_ONE_SECONDS_TIME,                //头部每秒钟的事件
-    MYHEAD_ONE_MIN_TIME,                    //头部每分钟的事件
-    MY_PAINT_AGAIN,                         //触发重新绘制事件
-    MY_MOTOR_RUN,                           //电机运行事件
-    MY_KEY_EVENT,                           //按键事件
+    MY_EVENT_UPDATA,
+    MY_ONE_SECONDS_TIME,
+    MYHEAD_ONE_SECONDS_TIME,
+    MYHEAD_ONE_MIN_TIME,
+    MY_PAINT_AGAIN,
+    MY_MOTOR_RUN,
+    MY_KEY_EVENT,
 
     /* =================== User custom defined here end =================== */
 
@@ -105,7 +114,8 @@ typedef struct _gt_event_s {
     struct gt_obj_s * origin;   /** origin control */
     void * user_data;
     void * param;               /** gt_event_send() param */
-    gt_event_type_et code;
+    gt_event_type_et code_type;
+    uint32_t key_val;           /** key value, using by keypad indev mode */
 }gt_event_st;
 
 /**
@@ -138,21 +148,67 @@ bool gt_event_is_enabled(void);
 #endif  /** GT_USE_SCREEN_ANIM */
 
 /**
- * @brief Adding an event to an object
+ * @brief Adding an user event to an object
  *
  * @param obj Which object need to add event callback
  * @param event The callback function
  * @param filter The event type enum @ref gt_event_type_e
- * @param user_data User data [default or unused: NULL]
+ * @param user_data memory free by user [default or unused: NULL]
  */
 void gt_obj_add_event_cb(struct gt_obj_s * obj, gt_event_cb_t event, gt_event_type_et filter, void * user_data);
 
 /**
- * @brief
+ * @brief Using user's event() to replace the core event_cb() callback handler,
+ *      [Warn] The core event_cb() event type inline handler will be ignored.
+ *
+ * @param obj
+ * @param event The callback function
+ * @param filter
+ * @param user_data
+ */
+void gt_obj_add_replace_core_event_cb(struct gt_obj_s * obj, gt_event_cb_t event, gt_event_type_et filter, void * user_data);
+
+/**
+ * @brief Check if the user event callback is already added
+ *
+ * @param obj
+ * @param filter
+ * @return true
+ * @return false
+ */
+bool gt_event_has_event_cb(struct gt_obj_s * obj, gt_event_type_et filter);
+/**
+ * @brief Check if the event callback is already added
+ *
+ * @param obj
+ * @param event
+ * @param filter
+ * @return true The event callback is already added
+ * @return false The event callback is not added
+ */
+bool gt_event_has_the_same_cb(struct gt_obj_s * obj, gt_event_cb_t event, gt_event_type_et filter);
+
+/**
+ * @brief Get the user event count
+ *
+ * @param obj
+ * @return uint16_t
+ */
+uint16_t gt_obj_get_user_event_count(struct gt_obj_s * obj);
+
+/**
+ * @brief [Safe] Remove the event callback
  *
  * @param obj
  */
 void gt_obj_remove_all_event_cb(struct gt_obj_s * obj);
+
+/**
+ * @brief [Unsafe] Remove all event callback immediately
+ *
+ * @param obj
+ */
+void gt_obj_remove_all_event_cb_immediately(struct gt_obj_s * obj);
 
 /**
  * @brief Send an event code to the object kernel.
@@ -183,6 +239,66 @@ gt_res_t gt_event_send_to_childs(struct gt_obj_s * parent, gt_event_type_et even
  * @return gt_res_t
  */
 gt_res_t gt_event_send_by_id(gt_id_t widget_id, gt_event_type_et event, void * parms);
+
+#if GT_USE_LAYER_TOP
+/**
+ * @brief Adding an event to the global, can be called by any time, any screen or widget
+ *
+ * @param event
+ * @param filter
+ * @param user_data
+ */
+void gt_global_add_event_cb(gt_event_cb_t event, gt_event_type_et filter, void * user_data);
+
+/**
+ * @brief Check global user event if the event callback is already added
+ *
+ * @param event
+ * @param filter
+ * @return true The event callback is already added
+ * @return false The event callback is not added
+ */
+bool gt_global_event_has_the_same_cb(gt_event_cb_t event, gt_event_type_et filter);
+
+/**
+ * @brief Get the global event count
+ *
+ * @return uint16_t
+ */
+uint16_t gt_global_get_event_count(void);
+
+/**
+ * @brief [Safe] Remove global event callback, not the widget object
+ */
+void gt_global_remove_all_event_cb(void);
+
+/**
+ * @brief [Unsafe] Remove global all event callback immediately, not
+ *      the widget object
+ */
+void gt_global_remove_all_event_cb_immediately(void);
+
+/**
+ * @brief Send an event code to the global register user event.
+ *
+ * @param event The event code to send
+ * @param parms User data [default or unused: NULL]
+ * @return gt_res_t The result status @ref gt_res_t
+ */
+gt_res_t gt_global_event_send(gt_event_type_et event, void * parms);
+
+/**
+ * @brief [Warn, Called by indev] Send an event code to the global register user event.
+ *      Not for the user to call.
+ *
+ * @param org The orgin object
+ * @param event The event code to send
+ * @param parms User data [default or unused: NULL]
+ * @return gt_res_t The result status @ref gt_res_t
+ */
+gt_res_t _gt_global_core_indev_event_send(struct gt_obj_s * org, gt_event_type_et event, void * parms);
+
+#endif  /** GT_USE_LAYER_TOP */
 
 /**
  * @brief Get the code value for the event

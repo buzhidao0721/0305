@@ -1,10 +1,10 @@
 .\objects\touch.o: BSP\touch.c
 .\objects\touch.o: BSP\touch.h
 .\objects\touch.o: BSP\at32f403a_407_board.h
-.\objects\touch.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\touch.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\touch.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\touch.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\touch.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\touch.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\touch.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\touch.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\touch.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h
@@ -39,5 +39,5 @@
 .\objects\touch.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\touch.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\touch.o: .\APP\define.h
-.\objects\touch.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+.\objects\touch.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h
 .\objects\touch.o: BSP\bsp_xpt2046.h

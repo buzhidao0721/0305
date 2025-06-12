@@ -31,9 +31,9 @@ void gpio_bat_control(bool flag)
 	gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 	gpio_init(GPIOC, &gpio_init_struct);
 	if(flag)
-	gpio_bits_write(GPIOC,GPIO_PINS_0,TRUE);	
+		gpio_bits_write(GPIOC,GPIO_PINS_0,TRUE);	
 	else
-	gpio_bits_write(GPIOC,GPIO_PINS_0,FALSE);		
+		gpio_bits_write(GPIOC,GPIO_PINS_0,FALSE);		
 }
 
 void BUZZER_control(bool flag)
@@ -46,36 +46,36 @@ void BUZZER_control(bool flag)
 	gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 	gpio_init(GPIOB, &gpio_init_struct);
 	if(flag)
-	gpio_bits_write(GPIOB,GPIO_PINS_15,TRUE);	
+		gpio_bits_write(GPIOB,GPIO_PINS_15,TRUE);	
 	else
-	gpio_bits_write(GPIOB,GPIO_PINS_15,FALSE);		
+		gpio_bits_write(GPIOB,GPIO_PINS_15,FALSE);		
 }
 
 
 void gpio_bat_init(uint8_t val)  
 {
-	  gpio_init_type  gpio_init_struct = {0};
-	  dma_init_type dma_init_struct;
-	  adc_base_config_type adc_base_struct;
-	  
-	  
-	  /*enable the gpio click*/
-	    crm_periph_clock_enable(CRM_GPIOC_PERIPH_CLOCK, TRUE);
-		crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK, TRUE);
-		crm_periph_clock_enable(CRM_GPIOE_PERIPH_CLOCK, TRUE);
-		crm_periph_clock_enable(CRM_IOMUX_PERIPH_CLOCK, TRUE);
-		crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
-		crm_periph_clock_enable(CRM_BPR_PERIPH_CLOCK, TRUE);	
-	  
-	  if(val==1){
-		  
+	gpio_init_type  gpio_init_struct = {0};
+	dma_init_type dma_init_struct;
+	adc_base_config_type adc_base_struct;
+	
+	
+	/*enable the gpio click*/
+	crm_periph_clock_enable(CRM_GPIOC_PERIPH_CLOCK, TRUE);
+	crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK, TRUE);
+	crm_periph_clock_enable(CRM_GPIOE_PERIPH_CLOCK, TRUE);
+	crm_periph_clock_enable(CRM_IOMUX_PERIPH_CLOCK, TRUE);
+	crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
+	crm_periph_clock_enable(CRM_BPR_PERIPH_CLOCK, TRUE);	
+	
+	if(val==1){
+		
 		gpio_init_struct.gpio_pins = GPIO_PINS_1|GPIO_PINS_2;
 		gpio_init_struct.gpio_mode = GPIO_MODE_INPUT;	
 		gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
 		gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 		gpio_init(GPIOC, &gpio_init_struct);
-		  	  
-	  }else if(val == 2){
+			
+	}else if(val == 2){
 		
 		/*PC0 BAT-GPIO */
 //		gpio_init_struct.gpio_pins = GPIO_PINS_0;
@@ -108,6 +108,14 @@ void gpio_bat_init(uint8_t val)
 		gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 		gpio_init(GPIOE, &gpio_init_struct);
 		#endif
+		
+		/*PC0 CHARGE_EN output*/
+		gpio_init_struct.gpio_pins = GPIO_PINS_0;
+		gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
+		gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+		gpio_init_struct.gpio_pull = GPIO_PULL_DOWN;
+		gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+		gpio_init(GPIOC, &gpio_init_struct);
 
 		gpio_exint_line_config(GPIO_PORT_SOURCE_GPIOE, GPIO_PINS_SOURCE3); //status
 		exint_default_para_init(&exint_init_struct);
@@ -129,7 +137,7 @@ void gpio_bat_init(uint8_t val)
 		gpio_init(GPIOC, &gpio_init_struct);
 		
 		/*BAT voltage monitor config*/
-		/*PC2 17 ADC1_IN12*/
+		/*PC2 17 BAT_LOW ADC1_IN12*/
 		crm_periph_clock_enable(CRM_GPIOC_PERIPH_CLOCK, TRUE);
 		gpio_default_para_init(&gpio_init_struct);
 		gpio_init_struct.gpio_mode = GPIO_MODE_ANALOG;
@@ -157,7 +165,7 @@ void gpio_bat_init(uint8_t val)
 
 		/*ADC config*/
 		crm_periph_clock_enable(CRM_ADC1_PERIPH_CLOCK, TRUE);
-		crm_adc_clock_div_set(CRM_ADC_DIV_6);
+		crm_adc_clock_div_set(CRM_ADC_DIV_12);
 		/* select combine mode */
 		adc_combine_mode_select(ADC_INDEPENDENT_MODE); 
 		adc_base_default_para_init(&adc_base_struct);
@@ -176,63 +184,65 @@ void gpio_bat_init(uint8_t val)
 		while(adc_calibration_status_get(ADC1));
 
 		adc_ordinary_software_trigger_enable(ADC1,TRUE);
+		adc_ordinary_software_trigger_enable(ADC1,TRUE);
+		
+		adc_ordinary_software_trigger_enable(ADC1,TRUE);	
 		
    }
-
 }
 
 void BatteryManagement_PD(void)  //关机时候电池检测
 {
-		static uint32_t Scount_PD=0;
-		uint8_t BatteryFlag=0;
+	static uint32_t Scount_PD=0;
+	uint8_t BatteryFlag=0;
+	
+	if(DC_PWR)  	//DC-PWR
+	{
+		led_on(AC_LED);
+	}
+	else
+	{
+		led_off(AC_LED);
+	}
+	
+	if(DC_PWR && BatteryStatusCount_PD==Scount_PD && BatteryStatus) //充满
+	{
+		BATTERY_FLAG_STATE=1;
+		led_on(BAT_LED);
+		BatteryFlag=1;			
+	}
+	else if(DC_PWR && BatteryStatusCount_PD==Scount_PD && !BatteryStatus) //充电
+	{
+		BATTERY_FLAG_STATE=1;
+		led_on(BAT_LED);
+		BatteryFlag=2;
+	}
+	else if(BATTERY_FLAG_STATE && DC_PWR && BatteryStatusCount_PD != Scount_PD) //脱落
+	{
+		BATTERY_FLAG_STATE = 1;
+		led_off(BAT_LED);
+		BatteryFlag=3;
 		
-		if(DC_PWR)  	//DC-PWR
-		{
-			led_on(AC_LED);
-		}
-		else
-		{
-			led_off(AC_LED);
-		}
-		
-		if(DC_PWR && BatteryStatusCount_PD==Scount_PD && BatteryStatus) //充满
-		{
-			BATTERY_FLAG_STATE=1;
-			led_on(BAT_LED);
-			BatteryFlag=1;			
-		}
-		else if(DC_PWR && BatteryStatusCount_PD==Scount_PD && !BatteryStatus) //充电
-		{
-			BATTERY_FLAG_STATE=1;
-			led_on(BAT_LED);
-			BatteryFlag=2;
-		}
-		else if(BATTERY_FLAG_STATE && DC_PWR && BatteryStatusCount_PD != Scount_PD) //脱落
-		{
-			BATTERY_FLAG_STATE = 1;
-			led_off(BAT_LED);
-			BatteryFlag=3;
-			
-		}
-		else if(!DC_PWR && BatteryStatusCount_PD==Scount_PD && BatteryStatus) //放电
-		{
-			BATTERY_FLAG_STATE=0;
+	}
+	else if(!DC_PWR && BatteryStatusCount_PD==Scount_PD && BatteryStatus) //放电
+	{
+		BATTERY_FLAG_STATE=0;
 
-			if(DeviceFlag == DEVICE_STATUP) 
-				led_turn(BAT_LED);
-			else
-				led_off(BAT_LED);
-				
-        	BatteryFlag=4;
-		}
+		if(DeviceFlag == DEVICE_STATUP) 
+			led_turn(BAT_LED);
 		else
-		{
-			BatteryFlag=0;
-		}
-		
-		sensorpack.batterystatus=BatteryFlag;
-		
-    	Scount_PD=BatteryStatusCount_PD;  		
+			led_off(BAT_LED);
+			
+		BatteryFlag=4;
+	}
+	else
+	{
+		BatteryFlag=0;
+	}
+	
+	sensorpack.batterystatus=BatteryFlag;
+	
+	Scount_PD=BatteryStatusCount_PD;  		
 }
 /*
 ***************************************************************************
@@ -257,16 +267,16 @@ void BatteryManagement(void)
 	if(BatteryStatus)
 		CellDetection = 1;
 	else
-		CellDetection = 0;
 
-    if((DC_PWR)&&( battery_status.StatusFlag == 0)&&(BatteryStatus))        //充满 
+	CellDetection = 0;
+    if((DC_PWR)&&( battery_status.StatusFlag == 0)&&(BatteryStatus))       //充满 
     {
         BATTERY_FLAG_STATE=0;
 		BatterState = true;
         led_on(BAT_LED);   
         BatteryFlag=1;
     }
-    else if((DC_PWR)&&(battery_status.StatusFlag == 0)&&(!BatteryStatus))  //充电 
+    else if((DC_PWR)&&(battery_status.StatusFlag == 0)&&(!BatteryStatus))  //充电 BatteryStatus
     {
         BATTERY_FLAG_STATE=1;
         led_on(BAT_LED);
@@ -302,57 +312,55 @@ void BatteryManagement(void)
 void Enter_PowerDown(void)
 {
 	gpio_init_type  gpio_init_struct = {0};
+	
+		crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+		crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
+		crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK, TRUE);
+			
+		/*����IO*/
+		//led
+		led_off(ARM_RLED);
+		led_off(ARM_YLED);
+		led_off(M4_RLED);
+			
+		TMR1->ctrl1_bit.tmren &= 0; 
+		TMR2->ctrl1_bit.tmren &= 0; 
+		TMR3->ctrl1_bit.tmren &= 0; 
+		TMR4->ctrl1_bit.tmren &= 0; 
+			
+		gpio_default_para_init(&gpio_init_struct);
+			
+		//����Щ���������Ÿ����ó�������
+		gpio_init_struct.gpio_pull=GPIO_PULL_NONE;
+			
 		
-	crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
-	crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
-	crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK, TRUE);
+		gpio_init_struct.gpio_pins=GPIO_PINS_10 | GPIO_PINS_11 |GPIO_PINS_1;
+		gpio_init(GPIOB, &gpio_init_struct);
 		
-	/*����IO*/
-	//led
-	led_off(ARM_RLED);
-	led_off(ARM_YLED);
-	led_off(M4_RLED);
 		
-	//�رն�ʱ��
-	TMR1->ctrl1_bit.tmren &= 0; //�رն�ʱ��1
-	TMR2->ctrl1_bit.tmren &= 0; //�رն�ʱ��2
-	TMR3->ctrl1_bit.tmren &= 0; //�رն�ʱ��3	 
-	TMR4->ctrl1_bit.tmren &= 0; //�رն�ʱ��4
+		gpio_init_struct.gpio_pins=GPIO_PINS_0 |GPIO_PINS_5;
+		gpio_init(GPIOA, &gpio_init_struct);
 		
-	gpio_default_para_init(&gpio_init_struct);
-	//����������ͣ
+		gpio_init_struct.gpio_pins=GPIO_PINS_5;
+		gpio_init(GPIOD, &gpio_init_struct);
 		
-	//����Щ���������Ÿ����ó�������
-	gpio_init_struct.gpio_pull=GPIO_PULL_NONE;
 		
-	
-	gpio_init_struct.gpio_pins=GPIO_PINS_10 | GPIO_PINS_11 |GPIO_PINS_1;
-	gpio_init(GPIOB, &gpio_init_struct);
-	
-	
-	gpio_init_struct.gpio_pins=GPIO_PINS_0 |GPIO_PINS_5;
-	gpio_init(GPIOA, &gpio_init_struct);
-	
-	gpio_init_struct.gpio_pins=GPIO_PINS_5;
-	gpio_init(GPIOD, &gpio_init_struct);
-	
-	
-	//��Ƶ��ͣ
-	//WT588F_Send_Data(0xFE);
-	//�����������ģʽ
-	gpio_bits_set(GPIOB,GPIO_PINS_8); //����stdby������͹���״̬
-	//lcd�ر�
-	
-	DeviceFlag=DEVICE_STOP;
-	
-	//ѹ��
-	gpio_bits_write(GPIOB,GPIO_PINS_0,TRUE); //���ߺ�ά��60us,hx711������ϵ�״̬
+		//WT588F_Send_Data(0xFE);
+		gpio_bits_set(GPIOB,GPIO_PINS_8);
+		//lcd
+		
+		DeviceFlag=DEVICE_STOP;
+		
+		gpio_bits_write(GPIOB,GPIO_PINS_0,TRUE); 
 	
 	
 
 	#if 0  
 	crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
 	
+	
+	//���˯��ģʽ
+
 	//���˯��ģʽ
 	/* congfig the voltage regulator mode */
 	pwc_voltage_regulate_set(PWC_REGULATOR_LOW_POWER);
@@ -360,9 +368,12 @@ void Enter_PowerDown(void)
 	/* enter deep sleep mode */
 	pwc_deep_sleep_mode_enter(PWC_DEEP_SLEEP_ENTER_WFI);
 	
+	
+	//����ģʽ
+
 	//����ģʽ
 	//pwc_wakeup_pin_enable(PWC_WAKEUP_PIN_1, TRUE);
-	if(DC_PWR == RESET) //���û������Դ���룬��������ģʽ
+	if(DC_PWR == RESET) 
 		pwc_standby_mode_enter();
 	
 	#endif
@@ -380,14 +391,14 @@ void PowerDownFunction(void)
 }
 static int getAverage(int *val, int num)
 {
-    int total;
+    int total = 0;
     int i;
 
     if (num <= 0)
     {
         return 0;
     }
-    total = 0;
+
     for (i = 0; i < num; i++)
     {
         total += val[i];
@@ -401,10 +412,9 @@ static int getAverage(int *val, int num)
 {
     static unsigned int cur_adc_sample_num=0;
     static unsigned int adc_A_val[PRE_ADC_SPMPLE_NUM] = { 0 };
-    unsigned int tmp_data = 0;
-    int i = 0;
-    
-    if (cur_adc_sample_num < PRE_ADC_SPMPLE_NUM)  //采样四次 滑动滤波法
+    int i;
+
+    if (cur_adc_sample_num < PRE_ADC_SPMPLE_NUM)
     {
         adc_A_val[cur_adc_sample_num++] = val;
     }
@@ -415,11 +425,10 @@ static int getAverage(int *val, int num)
             adc_A_val[i] = adc_A_val[i + 1];
         }
         adc_A_val[PRE_ADC_SPMPLE_NUM - 1] = val;
+        cur_adc_sample_num = PRE_ADC_SPMPLE_NUM; // Clamp the sample number to prevent overflow
     }
 
-    tmp_data = getAverage(adc_A_val, cur_adc_sample_num);
-    return tmp_data;
-
+    return getAverage(adc_A_val, cur_adc_sample_num);
 }
 
 /*
@@ -427,7 +436,7 @@ static int getAverage(int *val, int num)
 	describe:       采用滑动滤波方式获取电池电压AD值
 	Param1:			Null
 	Param2:			Null
-	return: 		1-100内的数字,加个百分号即可表示电量百分比
+	return: 		1-100内的数字,加个百分号即可表示电量百分比 
 	author:			dong
 */
 int getVoltageADCValue()
@@ -435,8 +444,8 @@ int getVoltageADCValue()
 	int temp; 
     int Voltage;
 	int BatAD;
-    temp = adc_ordinary_conversion_data_get(ADC1);  //读出来的ad值  2771.6-3600为百分之0到百分之100 	9V - 11.68V
-	printf("temp = %d",temp);
+    temp = (int)adc_ordinary_conversion_data_get(ADC1);  //读出来的ad值  2771.6-3600为百分之0到百分之100 	9V - 11.68V
+	if(temp <= 0) return -1;
     temp = process_adc_A_val(temp);     //滑动滤波求平均值
 	BatAD = temp;
 	printf("BatAD = %d",BatAD);
@@ -444,12 +453,11 @@ int getVoltageADCValue()
         temp = 2772;
     if(temp > 3600)
         temp=3600;
-    Voltage = (temp-2772.0)*100/(3600.0-2772.0);
-	printf("Voltage = %d",Voltage);
+    Voltage = (temp-2772)*100/(3600-2772);
+	if(Voltage > 100) Voltage = 100;
+    if(Voltage < 0) Voltage = 0;
 	return Voltage;
 }
-
-
 
 /*DMA interrupt for voltage monitor*/
 void DMA1_Channel1_IRQHandler(void)
@@ -474,7 +482,7 @@ void TMR4_GLOBAL_IRQHandler(void)
 			if(++t_count1 > 5) //每5s
 			{
 				t_count1 = 0;
-
+				#if 0
 				if(sensorpack.voltagevalue)
 				{
 					battery_status.StatusFlagCount = 0;
@@ -484,16 +492,19 @@ void TMR4_GLOBAL_IRQHandler(void)
 					battery_status.StatusFlagCount = 0;
 				 	battery_status.StatusFlag = 1;
 				}
-				// if((battery_status.StatusFlagCount >= 1)&&(battery_status.StatusFlagCount <= 3))
-				// {
-				// 	battery_status.StatusFlagCount = 0;
-				//  	battery_status.StatusFlag = 1;
-				//  }
-				//  else
-				// {
-				// 	battery_status.StatusFlagCount = 0;
-				// 	battery_status.StatusFlag = 0;
-				// }
+				#else 
+				
+				if((battery_status.StatusFlagCount >= 60)&&(battery_status.StatusFlagCount <= 95))//电池脱落和充满电都会进入    要区分开
+				{
+					battery_status.StatusFlagCount = 0;
+				 	battery_status.StatusFlag = 1;
+				}
+				else
+				{
+					battery_status.StatusFlagCount = 0;
+				 	battery_status.StatusFlag = 0;
+				}
+				#endif
 			}
 		}
 		tmr_flag_clear(TMR4, TMR_OVF_FLAG);

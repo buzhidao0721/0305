@@ -1,10 +1,10 @@
 .\objects\data_check.o: ..\mybsp\data_check.c
-.\objects\data_check.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
-.\objects\data_check.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\string.h
+.\objects\data_check.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\data_check.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\string.h
 .\objects\data_check.o: ..\mybsp\data_check.h
 .\objects\data_check.o: .\BSP\bsp_qspi_flash.h
 .\objects\data_check.o: .\BSP\at32f403a_407_board.h
-.\objects\data_check.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\data_check.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\data_check.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\data_check.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
 .\objects\data_check.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
@@ -41,4 +41,4 @@
 .\objects\data_check.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\data_check.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\data_check.o: .\APP\define.h
-.\objects\data_check.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+.\objects\data_check.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdbool.h

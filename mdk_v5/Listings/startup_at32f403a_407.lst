@@ -19,37 +19,37 @@ ARM Macro Assembler    Page 1
    11 00000000         ;   <o> Stack Size (in Bytes) <0x0-0xFFFFFFFF:8>
    12 00000000         ; </h>
    13 00000000         
-   14 00000000 00002000 
+   14 00000000 00006000 
                        Stack_Size
-                               EQU              0x00002000
+                               EQU              0x00006000
    15 00000000         
    16 00000000                 AREA             STACK, NOINIT, READWRITE, ALIGN
 =3
    17 00000000         Stack_Mem
                                SPACE            Stack_Size
-   18 00002000         __initial_sp
-   19 00002000         
-   20 00002000         ; <h> Heap Configuration
-   21 00002000         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
-   22 00002000         ; </h>
-   23 00002000         
-   24 00002000 0000F000 
+   18 00006000         __initial_sp
+   19 00006000         
+   20 00006000         ; <h> Heap Configuration
+   21 00006000         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
+   22 00006000         ; </h>
+   23 00006000         
+   24 00006000 0000C000 
                        Heap_Size
-                               EQU              0x0000F000
-   25 00002000         
-   26 00002000                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
+                               EQU              0x0000C000
+   25 00006000         
+   26 00006000                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
 3
    27 00000000         __heap_base
    28 00000000         Heap_Mem
                                SPACE            Heap_Size
-   29 0000F000         __heap_limit
-   30 0000F000         
-   31 0000F000                 PRESERVE8
-   32 0000F000                 THUMB
-   33 0000F000         
-   34 0000F000         
-   35 0000F000         ; Vector Table Mapped to Address 0 at Reset
-   36 0000F000                 AREA             RESET, DATA, READONLY
+   29 0000C000         __heap_limit
+   30 0000C000         
+   31 0000C000                 PRESERVE8
+   32 0000C000                 THUMB
+   33 0000C000         
+   34 0000C000         
+   35 0000C000         ; Vector Table Mapped to Address 0 at Reset
+   36 0000C000                 AREA             RESET, DATA, READONLY
    37 00000000                 EXPORT           __Vectors
    38 00000000                 EXPORT           __Vectors_End
    39 00000000                 EXPORT           __Vectors_Size
@@ -611,10 +611,10 @@ ARM Macro Assembler    Page 10
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp.sp --apcs=
 interwork --depend=.\objects\startup_at32f403a_407.d -o.\objects\startup_at32f4
-03a_407.o -ID:\tools\Keilpack\ArteryTek\AT32F403A_407_DFP\2.1.6\Device\Include 
---predefine="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 534" --pred
-efine="AT32F403AVGT7 SETA 1" --list=.\listings\startup_at32f403a_407.lst librar
-ies\cmsis\cm4\device_support\startup\mdk\startup_at32f403a_407.s
+03a_407.o -IF:\Keil5_Packs\ArteryTek\AT32F403A_407_DFP\2.1.8\Device\Include --p
+redefine="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 539" --predefi
+ne="AT32F403AVGT7 SETA 1" --list=.\listings\startup_at32f403a_407.lst libraries
+\cmsis\cm4\device_support\startup\mdk\startup_at32f403a_407.s
 
 
 
@@ -639,7 +639,7 @@ _at32f403a_407.s
    Uses
       None
 Comment: Stack_Mem unused
-__initial_sp 00002000
+__initial_sp 00006000
 
 Symbol: __initial_sp
    Definitions
@@ -686,7 +686,7 @@ _at32f403a_407.s
       At line 370 in file libraries\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f403a_407.s
 Comment: __heap_base used once
-__heap_limit 0000F000
+__heap_limit 0000C000
 
 Symbol: __heap_limit
    Definitions
@@ -1920,7 +1920,7 @@ Relocatable symbols
 ARM Macro Assembler    Page 1 Alphabetic symbol ordering
 Absolute symbols
 
-Heap_Size 0000F000
+Heap_Size 0000C000
 
 Symbol: Heap_Size
    Definitions
@@ -1930,7 +1930,7 @@ _at32f403a_407.s
       At line 28 in file libraries\cmsis\cm4\device_support\startup\mdk\startup
 _at32f403a_407.s
 Comment: Heap_Size used once
-Stack_Size 00002000
+Stack_Size 00006000
 
 Symbol: Stack_Size
    Definitions

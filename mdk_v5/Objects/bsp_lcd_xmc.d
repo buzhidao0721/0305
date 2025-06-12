@@ -1,8 +1,8 @@
 .\objects\bsp_lcd_xmc.o: BSP\bsp_lcd_xmc.c
 .\objects\bsp_lcd_xmc.o: BSP\bsp_lcd_xmc.h
-.\objects\bsp_lcd_xmc.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\bsp_lcd_xmc.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\bsp_lcd_xmc.o: BSP\at32f403a_407_board.h
-.\objects\bsp_lcd_xmc.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\bsp_lcd_xmc.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\bsp_lcd_xmc.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\bsp_lcd_xmc.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
 .\objects\bsp_lcd_xmc.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h

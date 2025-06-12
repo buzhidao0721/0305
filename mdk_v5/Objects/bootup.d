@@ -68,7 +68,6 @@
 .\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_clock.h
 .\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_wordart.h
 .\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_view_pager.h
-.\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_gif.h
 .\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_roller.h
 .\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_dialog.h
 .\objects\bootup.o: .\GT-HMI-Engine\driver\../../GT-HMI-Engine/src/widgets/gt_chat.h
@@ -116,6 +115,7 @@
 .\objects\bootup.o: .\APP\protocol.h
 .\objects\bootup.o: .\APP\audio_manage.h
 .\objects\bootup.o: .\APP\infusion.h
+.\objects\bootup.o: ..\mybsp\bsp_usb.h
 .\objects\bootup.o: .\APP\alarm.h
 .\objects\bootup.o: .\APP\rtc.h
 .\objects\bootup.o: .\APP\motor_manage.h

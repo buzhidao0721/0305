@@ -37,7 +37,8 @@ extern "C" {
 
 typedef enum CLOCK_WHICH{
    USE_240MHZ = 1,
-   USE_1MHZ = 2
+   USE_1MHZ = 2,
+   USE_120MHZ = 3
 }CLOCK_WHICH;
 
 void system_clock_config(enum CLOCK_WHICH clock_which);

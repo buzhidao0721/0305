@@ -1,10 +1,10 @@
 .\objects\hx711.o: APP\HX711.c
 .\objects\hx711.o: APP\HX711.h
 .\objects\hx711.o: .\BSP\at32f403a_407_board.h
-.\objects\hx711.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\hx711.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\hx711.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\hx711.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\hx711.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\hx711.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\hx711.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\hx711.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\hx711.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h
@@ -39,3 +39,4 @@
 .\objects\hx711.o: .\libraries\drivers\inc\at32f403a_407_usb.h
 .\objects\hx711.o: .\libraries\drivers\inc\at32f403a_407_emac.h
 .\objects\hx711.o: .\APP\define.h
+.\objects\hx711.o: ..\mybsp\bsp_usb.h

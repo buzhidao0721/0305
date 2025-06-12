@@ -4,7 +4,6 @@
 #include "fatfs_history.h"
 #include "at32f403a_407_board.h"
 #include "HX711.h"
-#include "bsp_usb.h"
 #include "FreeRTOS.h" 
 #include "task.h"
 
@@ -15,7 +14,6 @@
 
 SensorPack sensorpack; 
 
-Cumulant_Mode cumulantMode;
 
 Speed_Mode SpeedModeconfig;
 Time_Mode TimeModeconfig;
@@ -30,18 +28,26 @@ Exhaust_Mode exhaustMode;
 System_Setting SystemSettingconfig;
 Param_Setting ParamSettingconfig;
 System_Maintain SystemMaintainconfig;
+History_Number HistoryNumberconfig;
+
+extern uint8_t touch_state;
 
 //int BlevelData[15]={0,150,225,300,375,450,525,600,675,750,825,900,975,1050,1125};
 
 int BlevelData[4]={0,300,525,900};
+//debug
 uint16_t flash_buf[SECTOR_SIZE / 2];
 
+int InstallFlag = 0;
+//uint16_t flash_buf[SECTOR_SIZE - 512];
 
 static _Bool LockTimeFlag=FALSE;    /*TRUE 表示上锁，FALSE 解锁*/
 static int  LockTimeSec=5*60;      /*为0，表示上锁，其他为解锁*/
+static _Bool OffTimeFlag=FALSE;    /*TRUE 表示上锁，FALSE 解锁*/
+static int  OffTimeSec=10*60;      /*为0，表示上锁，其他为解锁*/
 static unsigned int StaringOldPhoto;
 
-
+_Bool LoadingCompleted = FALSE;    /*TRUE 主界面加载完成，FALSE 主界面加载未完成*/
 
 
 Press_Data press_Data=
@@ -54,7 +60,7 @@ Press_Data press_Data=
 };
 
 Infusion_Now InfusionNow={
-	0,0,1,"未选药","安得"
+	0,0,1,"\0","\0"
 };
 
 
@@ -62,8 +68,8 @@ AirBubble_Data airbubble_Data = {0};
 
 Infusion_Data infusion_data=
 {
-	7.48,7.21,
-	18530,18826,19166,19592,40.00,70.00,120.00
+	"安得",8.16,7.95,
+	17192,17423,17718,8014,40.00,70.00,120.00
 };	
 
 
@@ -76,7 +82,7 @@ static Bolus_Mode sDefBolusMode=
 
 
 //����ϵͳ���úͲ������õ�Ĭ��ֵ
-static Speed_ModeType sDefSpeedMode= 
+ Speed_ModeType sDefSpeedMode= 
 {
 	0.0,
 	0.0,
@@ -84,23 +90,23 @@ static Speed_ModeType sDefSpeedMode=
 };
 
 
-static Time_ModeType sDefTimeMode= 
+ Time_ModeType sDefTimeMode= 
 {
 	0.0,
 	0.0,
 	{0,0,0,0,0,0}
 };
 
-static Weight_ModeType sDefWeightMode= 
+ Weight_ModeType sDefWeightMode= 
 {
-	0.0,0.0,
+	50.0,0.0,
 	M_mg,
 	0.0,0.0,
 	D_mg_kg_h,
 	0.0,0.0,0
 };
 
-static Drip_ModeType sDefDripMode=
+ Drip_ModeType sDefDripMode=
 {
 	20,
 	FALSE,
@@ -108,42 +114,44 @@ static Drip_ModeType sDefDripMode=
 	0,
 	20,
 	{0,0,0,0,0,0},
-	0.0
+	0.0,
+	FALSE
 };
 
-static Sequen_ModeType sSequenMode=
+ Sequen_ModeType sSequenMode=
 {
 	0.0,0.0,0.0,0.0,0.0,0.0,
 	0.0,0.0,0.0,0.0,0.0,0.0,
 	{0,0,0,0,0,0},{0,0,0,0,0,0},{0,0,0,0,0,0},{0,0,0,0,0,0},{0,0,0,0,0,0},{0,0,0,0,0,0},
 	0.0,
 	{0,0,0,0,0,0},
+	0,
 	0
 };
 
 
-static Param_SettingType sDefParamSetting=
+ Param_SettingType sDefParamSetting=
 {
 	"aeiou","aeiou","aeiou",3,P_mmHg,
-	0.5,50,1.5,
-	FALSE,5,TRUE,2,TRUE,3,0,0,0,{0,0,0,24,0,0}
+	0.5,50,0.1,
+	FALSE,5,FALSE,10,TRUE,2,TRUE,3,FALSE,0,0,{0,0,0,24,0,0},0
 	
 };
 
-static System_SettingType sDefSystemSetting=
+ System_SettingType sDefSystemSetting=
 {
-		4,4,1,
-		{{2021,1,1,0,0,0},timeformat_24,yyyymmdd},             //国内yyyy-mm-dd			国外dd-mm-yyyy
-		Chinese,
-		{FALSE,{0,0,0,8,30,00},{0,0,0,12,00,00},1,1},
-		{"V01.00.00.00","24060010","58-00001-00"}
+	4,4,1,
+	{{2021,1,1,8,0,0},timeformat_24,yyyymmdd},             //国内yyyy-mm-dd			国外dd-mm-yyyy
+	Chinese,
+	{FALSE,{0,0,0,8,30,00},{0,0,0,12,00,00},1,1},
+	{"V01.00.06.06","24060010","NO.58-00001-00"}
     
 };
 
-static System_MaintainType sDefSystemMaintain=
+ System_MaintainType sDefSystemMaintain=
 {
-		2000,
-		TRUE,TRUE,TRUE,16500,16000
+	2000,
+	TRUE,TRUE,TRUE,16500,16000,0.00,5000,20
 	
 };
 
@@ -304,7 +312,7 @@ void WriteSystemSettingMessageToFlash(void )
 	#if 0
 	flash_write(SystemSetting_Flash_ADDRESS_START,SystemSetting->BUF,sizeof(System_SettingType));
 	#else
-	flash_write(SystemSetting_Flash_ADDRESS_START,(uint16_t *)&SystemSetting,sizeof(System_SettingType)/2);
+	flash_write(SystemSetting_Flash_ADDRESS_START,(uint16_t *)&SystemSetting,sizeof(System_SettingType));
 	#endif
 }
 
@@ -320,6 +328,13 @@ Param_Setting ParaSetting;
 
 void WriteParamSettingMessageToFlash(void)    
 {
+	#if 1
+
+	flash_write(ParamSetting_Flash_ADDRESS_START,(uint16_t *)&ParamSetting,sizeof(Param_SettingType)/2);
+
+	#else
+
+
 //	ParaSetting.ParamSetting;
 	flash_sector_erase(ParamSetting_Flash_ADDRESS_START);
 	flash_sector_erase(ParamSetting_Flash_ADDRESS_START+0x800);
@@ -335,6 +350,8 @@ void WriteParamSettingMessageToFlash(void)
 	printf(" read and write data check success \r\n");
 	else
 	printf(" read and write data check err");	
+
+	#endif
 }
 
 
@@ -572,16 +589,26 @@ int ObDefValue(void)
 {   
     //crm_periph_clock_enable(CRM_BPR_PERIPH_CLOCK, TRUE);
 	//if(bpr_data_read(BPR_DATA2) != 0x1234) 
+	calendar_type calendar;
 	uint16_t temp = 1;
     uint16_t temp2;
-    flash_read(FirstComeFlagAddress,&temp2,sizeof(temp2)/2);
+    flash_read(FirstComeFlagAddress,&temp2,sizeof(temp2));
 
 	if(temp2 != 0x1234) 
     {
 		temp = 0x1234;
-		flash_write(FirstComeFlagAddress,&temp,sizeof(temp)/2);
-		//printf("first come\n");
-	
+		flash_write(FirstComeFlagAddress,&temp,sizeof(temp));
+		delay_ms(100);
+		/* config calendar */
+		calendar.year  = 2024;
+		calendar.mon = 11;
+		calendar.day  = 15;
+		calendar.hour  = 12;
+		calendar.min   = 30;
+		calendar.sec   = 0;
+		
+		rtc_init(&calendar);
+
 		ParamSetting=sDefParamSetting;
 		SystemMaintain=sDefSystemMaintain;
 		SystemSetting=sDefSystemSetting;
@@ -591,33 +618,64 @@ int ObDefValue(void)
 		WeightMode=sDefWeightMode;
 		SequenMode=sSequenMode;
 		DripMode=sDefDripMode;
-		
+		BolusMode = sDefBolusMode;
 
 		createInfusionLib(); //要放在paramsetting后面
+		delay_ms(100);
 		createDrugLib();
+		delay_ms(100);
 
 		not_first_start_write_history_info(EA_Starting,EA_Starting,NULL);
+		delay_ms(100);
 				
 		WriteSystemSettingMessageToFlash();
+		delay_ms(10);
 		WriteSystemMaintainMessageToFlash();
+		delay_ms(10);
 		WriteParamSettingMessageToFlash();
+		delay_ms(10);
 
 		WriteSpeedModeMessageToFlash();
+		delay_ms(10);
 		WriteTimeModeMessageToFlash();
+		delay_ms(10);
 		WriteWeightModeMessageToFlash();
+		delay_ms(10);
 		WriteSeqModeMessageToFlash();
+		delay_ms(10);
 		WriteDripModeMessageToFlash();
+		delay_ms(10);
 
 		exhaustMode.speed = 800.0;
 		//bpr_data_write(BPR_DATA2,0x1234);	
 	}
     else
     {	
+		
+
 		//createInfusionLib(); //要放在paramsetting后面
 		ReadParamSettingMessageFromFlash();
 		ReadSystemSettingMessageFromFlash();
 		ReadSystemMaintainMessageFromFlash();
-			
+
+		
+		WT588F_Send_Data(0xE0 + (uint32_t)SystemSetting.Volume*2-1);
+		tmr_channel_value_set(TMR13, TMR_SELECT_CHANNEL_1, (uint32_t)(100+50 * SystemSetting.Light -1)); 
+    rtc_time_get();
+
+		// calendar.year = SystemSetting.TimeAndData.timeanddata.year;
+		// calendar.mon = SystemSetting.TimeAndData.timeanddata.mon;
+		// calendar.day = SystemSetting.TimeAndData.timeanddata.day;
+		// calendar.hour = SystemSetting.TimeAndData.timeanddata.hour;
+		// calendar.min = SystemSetting.TimeAndData.timeanddata.min;
+		// calendar.sec = SystemSetting.TimeAndData.timeanddata.sec;
+		SystemSetting.TimeAndData.timeanddata.year = calendar.year;
+		SystemSetting.TimeAndData.timeanddata.mon = calendar.mon;
+		SystemSetting.TimeAndData.timeanddata.day = calendar.day;
+		SystemSetting.TimeAndData.timeanddata.hour = calendar.hour;
+		SystemSetting.TimeAndData.timeanddata.min = calendar.min;
+		SystemSetting.TimeAndData.timeanddata.sec = calendar.sec;
+		rtc_init(&calendar);
 		exhaustMode.speed = 800.0;
 		
 		readInfusionTubeListFromFlash(); //必须放在系统维护后面
@@ -634,7 +692,7 @@ int ObDefValue(void)
 		ReadTimeModeMessageFromFlash();
 		ReadWeightModeMessageFromFlash();
 		ReadSeqModeMessageFromFlash();
-		ReadDripModeMessageFromFlash();			
+		ReadDripModeMessageFromFlash();
 		#endif
     }
 
@@ -742,7 +800,7 @@ double PressureConversion(double NowPressure,Pressure_Uint FromPressUint,Pressur
 
 
 
-//��ѹ��ֵת��ΪADֵ
+
 void calpressureADandValue(int blocklevel)
 {
 	press_Data.k =(double)(press_Data.Pressure_newAD0 /(double)infusion_data.Pressure_AD0);
@@ -785,6 +843,8 @@ void calpressureADandValue(int blocklevel)
 												/ press_Data.k + press_Data.Pressure_newAD0);
 				press_Data.Pressure_valuenow = infusion_data.Pressure_value120  \
 												/ (press_Data.Pressure_newAD120 - press_Data.Pressure_newAD0)*(sensorpack.DownPressure - press_Data.Pressure_newAD0);	
+												
+					//usb_print("press_Data = %.2lf\r\n",press_Data.Pressure_valuenow);
 				break;
 			default:
 				press_Data.Pressure_newAD70 = (unsigned int)((infusion_data.Pressure_AD70 - infusion_data.Pressure_AD0)  \
@@ -1087,12 +1147,12 @@ int GetNowAlarmLeve12()
 * Others:    CYLINDER_ML是每毫升液量对应的电机圈数，校准值为100r所的的液量，默认为7.485
 
 ******800ml/h~1200ml/h每圈液量为CYLINDER_ML*1.15 ***********************
-******500ml/h~800ml/h 每圈液量为CYLINDER_ML*1.05***********************
-******150ml/h~500ml/h 每圈液量为CYLINDER_ML*1.0***********************
-******50ml/h~150ml/h  每圈液量为CYLINDER_ML*1  .0 ***********************
-******25ml/h~50ml/h   每圈液量为CYLINDER_ML*0.95***********************
-******5ml/h~25ml/h    每圈液量为CYLINDER_ML*1.2 ***********************
-******0.1ml/h~5ml/h   每圈液量为CYLINDER_ML*1.25***********************
+******500ml/h~800ml/h 每圈液量为CYLINDER_ML*1.05 ***********************
+******150ml/h~500ml/h 每圈液量为CYLINDER_ML*1.0  ***********************
+******50ml/h~150ml/h  每圈液量为CYLINDER_ML*1.0  ***********************
+******25ml/h~50ml/h   每圈液量为CYLINDER_ML*0.95 ***********************
+******5ml/h~25ml/h    每圈液量为CYLINDER_ML*1.2  ***********************
+******0.1ml/h~5ml/h   每圈液量为CYLINDER_ML*1.25 ***********************
 
 ***************************************************************************
 */
@@ -1100,81 +1160,79 @@ double CalSpeed(double speed)
 {
 	double SPeed=0;
 
-	if(speed>=1300.0)  //(800ml/h~1200ml/h) 
+	if(speed>=1300.0)  //(1300ml/h) 
 	{
-	
 		SPeed=(CYLINDER_MAXHIGH_ML)*speed*1;
 		//printf("800\n");
 	}
-	else if(speed>=800.0)  //(800ml/h~1200ml/h)
+	else if(speed>=200.0 && speed<1300.0)  //(800ml/h~1300ml/h)
 	{
 		SPeed=(CYLINDER_HIGH_ML)*speed*1;
 		//printf("800\n");
 	}
-	else if(speed>=700.0) //(500ml/h~800ml/h)
-	{
+	// else if(speed>=700.0 && speed<=800.0) //(700ml/h~800ml/h)
+	// {
 	
-		SPeed=(CYLINDER_HIGH_ML)*speed *1;
-		//printf("500\n");
-	}
-	else if(speed>=600.0) //(500ml/h~800ml/h)
-	{
+	// 	SPeed=(CYLINDER_HIGH_ML)*speed *1;
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=600.0 && speed<=700.0) //(600ml/h~700ml/h)
+	// {
 	
-		SPeed=(CYLINDER_HIGH_ML)*speed *1;
-		//printf("500\n");
-	}
-	else if(speed>=500.0) //(500ml/h~800ml/h)
-	{
+	// 	SPeed=(CYLINDER_HIGH_ML)*speed *1;
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=500.0 && speed<=600.0) //(500ml/h~600ml/h)
+	// {
 	
-		SPeed=(CYLINDER_HIGH_ML)*speed *1;
-		//printf("500\n");
-	}
-	else if(speed>=400.0) //(500ml/h~800ml/h)
-	{
+	// 	SPeed=(CYLINDER_HIGH_ML)*speed *1;
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=400.0 && speed<=500.0) //(400ml/h~500ml/h)
+	// {
 	
-		SPeed=(CYLINDER_HIGH_ML)*speed *1;
-		//printf("500\n");
-	}
-	else if(speed>=300.0) //(500ml/h~800ml/h)
-	{
+	// 	SPeed=(CYLINDER_HIGH_ML)*speed *1;
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=300.0 && speed<=400.0) //(300ml/h~400ml/h)
+	// {
 	
-		SPeed=(CYLINDER_HIGH_ML)*speed *1;
-		//printf("500\n");
-	}
-	else if(speed>=200.0) //(150ml/h~500ml/h)
-	{
-		SPeed=(CYLINDER_HIGH_ML)*speed *1;
-		//printf("200\n");
-	}
-	else if(speed>=50.0) //(50ml/h~150ml/h)
+	// 	SPeed=(CYLINDER_HIGH_ML)*speed *1;
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=200.0 && speed<=300.0) //(200ml/h~300ml/h)
+	// {
+	// 	SPeed=(CYLINDER_HIGH_ML)*speed *1;
+	// 	//printf("200\n");
+	// }
+	else if(speed>=0.1 && speed<200.0) //(50ml/h~200ml/h)
 	{
 		SPeed=(CYLINDER_ML)*speed *1;
 		//printf("50\n");
 	}
-	else if(speed>=25.0) //(25ml/h~50ml/h)
-	{
-		SPeed=(CYLINDER_ML)*speed *1;
-		//printf("25\n");
-	}
-	else if(speed>=5.0) //(5ml/h~25ml/h)
-	{
-		SPeed=(CYLINDER_ML)*speed *1;
-		//printf("5\n");
-	}
-	else if(speed>=0.1) //(0.1ml/h~5ml/h)
-	{
-		SPeed=(CYLINDER_ML)*speed *1;
-		//printf("0.1\n");
-		//printf("SPeed=%d\n",SPeed);
-	}
+	// else if(speed>=25.0 && speed<=50.0) //(25ml/h~50ml/h)
+	// {
+	// 	SPeed=(CYLINDER_ML)*speed *1;
+	// 	//printf("25\n");
+	// }
+	// else if(speed>=5.0 && speed<=25.0) //(5ml/h~25ml/h)
+	// {
+	// 	SPeed=(CYLINDER_ML)*speed *1;
+	// 	//printf("5\n");
+	// }
+	// else if(speed>=0.1 && speed<=5.0) //(0.1ml/h~5ml/h)
+	// {
+	// 	SPeed=(CYLINDER_ML)*speed *1;
+	// 	//printf("0.1\n");
+	// 	//printf("SPeed=%d\n",SPeed);
+	// }
 	else //防呆
 	{
 		SPeed=(CYLINDER_ML)*speed *1;
 		//printf("else\n");
 	}
-
+	usb_print("SPeed = %.2f\r\n",SPeed);
 	return SPeed;
-
 } 
 
 
@@ -1402,9 +1460,9 @@ void UpdateTimeModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* T
             }
             else //求速度 预置量、流速都为0 流速为0预置量不为0 预置量、流速都不为0
             {
-                 if((*Quantity)/timeV_H>=SystemMaintain.MaxSpeed)
-                 {
-                     timeV_H=(*Quantity)*3600/SystemMaintain.MaxSpeed;
+                if((*Quantity)/timeV_H>=SystemMaintain.MaxSpeed)
+                {
+                    timeV_H=(*Quantity)*3600/SystemMaintain.MaxSpeed;
                     if(timeV_H<=1&&timeV_H!=0)
                     {
                         Time->hour = 0;
@@ -1420,10 +1478,10 @@ void UpdateTimeModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* T
                     }
                     * FlowRate=SystemMaintain.MaxSpeed;
                   //  SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
-                 }
+                }
                 else if(((*Quantity)/timeV_H<=0.1)&&((*Quantity)/timeV_H!=0))
                 {
-                     timeV_H=(*Quantity)*3600/(0.1);
+                    timeV_H=(*Quantity)*3600/(0.1);
                     if(timeV_H<=1&&timeV_H!=0)
                     {
                         Time->hour = 0;
@@ -1488,7 +1546,7 @@ void UpdateTimeModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* T
                 if((*Quantity)/timeV_H>=SystemMaintain.MaxSpeed)
                 {
                 	(*Quantity)=timeV_H*SystemMaintain.MaxSpeed;
-                   * FlowRate=SystemMaintain.MaxSpeed;
+                   	* FlowRate=SystemMaintain.MaxSpeed;
 				   //SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
                 }
                 else if(((*Quantity)/timeV_H<=0.1)&&((*Quantity)/timeV_H!=0))
@@ -1578,7 +1636,7 @@ void UpdateWeightModeTheDisplay(int id)
 	Limit nowlimit;
 	MedicineUint temp_medicineUnit;
 	DoseUint temp_doseUnit;
-
+	double BW_data = mg_data1*BODY*WeightMode.Liquid/mg_data2;
     //将单位换成标准单位
     BODY = WeightMode.Body;//体重
     mg_data2=MedicineUintComeToConversion(WeightMode.Med_Uint,WeightMode.Medicine,M_mg);//药量
@@ -1591,7 +1649,7 @@ void UpdateWeightModeTheDisplay(int id)
         }
         else
         {
-			if((mg_data1*BODY*WeightMode.Liquid/mg_data2)>=(SystemMaintain.MaxSpeed))
+			if((BW_data)>=(SystemMaintain.MaxSpeed))
 			{
 				BODY=(SystemMaintain.MaxSpeed*mg_data2)/(mg_data1*WeightMode.Liquid);
 				#if 1
@@ -1618,7 +1676,7 @@ void UpdateWeightModeTheDisplay(int id)
 				#endif
 				//SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
 			}
-			else if(((mg_data1*BODY*WeightMode.Liquid/mg_data2)<=0.1)&&((mg_data1*BODY*WeightMode.Liquid/mg_data2)!=0))
+			else if(((BW_data)<=0.1)&&((BW_data)!=0))
 			{
 				BODY=((0.1)*mg_data2)/(mg_data1*WeightMode.Liquid);
 				#if 1
@@ -1659,7 +1717,7 @@ void UpdateWeightModeTheDisplay(int id)
 		}
 		else
 		{
-			if((mg_data1*BODY*WeightMode.Liquid/mg_data2)>=(SystemMaintain.MaxSpeed))
+			if((BW_data)>=(SystemMaintain.MaxSpeed))
 			{
 				mg_data2=((BODY*mg_data1*WeightMode.Liquid)/SystemMaintain.MaxSpeed);
 				WeightMode.Medicine=MedicineUintComeToConversion(M_mg,mg_data2,WeightMode.Med_Uint);
@@ -1672,10 +1730,10 @@ void UpdateWeightModeTheDisplay(int id)
 				{
 					//WeightMode.Medicine=MedicineUintComeToConversion(M_mg,mg_data2,WeightMode.Med_Uint);
 					WeightMode.Speed=SystemMaintain.MaxSpeed;
-				}	
+				}
 				//SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
 			}
-			else if(((mg_data1*BODY*WeightMode.Liquid/mg_data2)<=0.1)&&((mg_data1*BODY*WeightMode.Liquid/mg_data2)!=0))
+			else if(((BW_data)<=0.1)&&((BW_data)!=0))
 			{
 				mg_data2=((BODY*mg_data1*WeightMode.Liquid)/(0.1));
 				WeightMode.Medicine=MedicineUintComeToConversion(M_mg,mg_data2,WeightMode.Med_Uint);
@@ -1704,7 +1762,7 @@ void UpdateWeightModeTheDisplay(int id)
 		}
 		else
 		{
-			if((mg_data1*BODY*WeightMode.Liquid/mg_data2)>=(SystemMaintain.MaxSpeed))
+			if((BW_data)>=(SystemMaintain.MaxSpeed))
 			{
 				WeightMode.Liquid=(SystemMaintain.MaxSpeed*mg_data2)/(mg_data1*BODY);
 				WeightMode.Speed=SystemMaintain.MaxSpeed;
@@ -1719,7 +1777,7 @@ void UpdateWeightModeTheDisplay(int id)
 					WeightMode.Speed=SystemMaintain.MaxSpeed;
 				}
 			}
-			else if(((mg_data1*BODY*WeightMode.Liquid/mg_data2)<=0.1)&&((mg_data1*BODY*WeightMode.Liquid/mg_data2)!=0))
+			else if(((BW_data)<=0.1)&&((BW_data)!=0))
 			{
 				WeightMode.Liquid=((0.1)*mg_data2)/(mg_data1*BODY);
 				WeightMode.Speed=0.1;
@@ -1752,7 +1810,7 @@ void UpdateWeightModeTheDisplay(int id)
 		}
 		else
 		{
-			if((mg_data1*BODY*WeightMode.Liquid/mg_data2)>=(SystemMaintain.MaxSpeed))
+			if((BW_data)>=(SystemMaintain.MaxSpeed))
 			{
 				mg_data1=(SystemMaintain.MaxSpeed*mg_data2)/(WeightMode.Liquid*BODY);
 				WeightMode.DS_Uint=DOSEUintComeToConversion(D_mg_kg_h,mg_data1,WeightMode.DS_Uint);
@@ -1767,7 +1825,7 @@ void UpdateWeightModeTheDisplay(int id)
 				}
 				//SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
 			}
-			else if(((mg_data1*BODY*WeightMode.Liquid/mg_data2)<=0.1)&&((mg_data1*BODY*WeightMode.Liquid/mg_data2)!=0))
+			else if(((BW_data)<=0.1)&&((BW_data)!=0))
 			{
 				mg_data1=(0.1*mg_data2)/(WeightMode.Liquid*BODY);
 				//printf("data1=%f",mg_data1);
@@ -1791,46 +1849,138 @@ void UpdateWeightModeTheDisplay(int id)
 	}
 	else if(id==CHANGE_MedicineUNIT)
 	{
-		if((mg_data2==0)||(mg_data1*BODY*WeightMode.Liquid/mg_data2==0))
+		if((mg_data2==0)||(BW_data==0))
 		{
 			return ;
 		}
-		if((mg_data1*BODY*WeightMode.Liquid/mg_data2)>=(SystemMaintain.MaxSpeed))
+		if((BW_data)>=(SystemMaintain.MaxSpeed))
 		{
 			WeightMode.Med_Uint=temp_medicineUnit;
 		}
-		else if(((mg_data1*BODY*WeightMode.Liquid/mg_data2)<=0.1)&&((mg_data1*BODY*WeightMode.Liquid/mg_data2)!=0))
+		else if(((BW_data)<=0.1)&&((BW_data)!=0))
 		{
 			WeightMode.Med_Uint=temp_medicineUnit;
 		}
 		else
 		{
-			WeightMode.Speed=mg_data1*BODY*WeightMode.Liquid/mg_data2;
+			WeightMode.Speed=BW_data;
 			//if(WeightMode.Speed)
 		}
 	}
 	else if(id==CHANGE_DOSUNIT)
 	{
-		if((mg_data2==0)||(mg_data1*BODY*WeightMode.Liquid/mg_data2==0))
+		if((mg_data2==0)||(BW_data==0))
 		{
 			return ;
 		}
-		if((mg_data1*BODY*WeightMode.Liquid/mg_data2)>=(SystemMaintain.MaxSpeed))
+		if((BW_data)>=(SystemMaintain.MaxSpeed))
 		{
 			WeightMode.DS_Uint=temp_doseUnit;
 			//SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
 		}
-		else if(((mg_data1*BODY*WeightMode.Liquid/mg_data2)<=0.1)&&((mg_data1*BODY*WeightMode.Liquid/mg_data2)!=0))
+		else if(((BW_data)<=0.1)&&((BW_data)!=0))
 		{
 			WeightMode.DS_Uint=temp_doseUnit;
 			//SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle154);
 		}	
 		else
 		{
-			WeightMode.Speed=mg_data1*BODY*WeightMode.Liquid/mg_data2;
+			WeightMode.Speed=BW_data;
 			//if(WeightMode.Speed)
 		}
 	}
+}
+
+void UpdateSeqModeTheDisplay(int id,double* FlowRate ,double* Quantity, TIME* Time)
+{
+    double timeV_H=0.0;
+    int miao=0;
+    if(id==CHANGE_Speed)
+    {
+        //timeV_H = Time->hour + (Time->min/60.0) + (Time->sec/3600.0);
+        if(*FlowRate <= 0.0)
+        {
+        	*FlowRate = 0.0;
+            Time->hour= 0;
+            Time->min =0;
+            Time->sec= 0;
+            //SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle00);
+        }
+        else
+        {
+        	if(*FlowRate >= SystemMaintain.MaxSpeed)
+        	{
+        		*FlowRate = SystemMaintain.MaxSpeed;
+        	}
+        	if(*Quantity <= 0.0)
+        	{
+				*Quantity = 0.0;
+				Time->hour= 0;
+	            Time->min =0;
+	            Time->sec= 0;
+	           // SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle00);        		
+        	}
+			else
+			{
+                timeV_H = ((*Quantity)/(*FlowRate))*3600;    
+                if(timeV_H<=1&&timeV_H!=0)
+                {
+                    Time->hour = 0;
+                    Time->min = 0;
+                    Time->sec = 1;
+                }
+                else
+                {
+                    miao = (int)(timeV_H+0.5);
+                    Time->hour = miao/3600;
+                    Time->min = (miao/60)%60;
+                    Time->sec = miao%60;
+                }
+				// SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle00);				
+			}
+        }
+    }
+    else if(id==CHANGE_QUAN)
+    {
+
+		if(*Quantity <= 0.0)
+        {
+        	*Quantity = 0.0;
+            Time->hour= 0;
+            Time->min =0;
+            Time->sec= 0;
+            //SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle00);
+        }
+		else
+		{
+        	if(*FlowRate <= 0.0)
+        	{
+				*FlowRate = 0.0;
+				Time->hour= 0;
+	            Time->min =0;
+	            Time->sec= 0;
+	            //SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle00);        		
+        	}	
+			else
+			{
+                timeV_H = ((*Quantity)/(*FlowRate))*3600;    //预置量可能为0
+                if(timeV_H<=1&&timeV_H!=0)
+                {
+                    Time->hour = 0;
+                    Time->min = 0;
+                    Time->sec = 1;
+                }
+                else
+                {
+                    miao = (int)(timeV_H+0.5);
+                    Time->hour = miao/3600;
+                    Time->min = (miao/60)%60;
+                    Time->sec = miao%60;
+                }
+				//SetWindowCaption(mhWnd,languagedatatype.titlename.menutitle00);				
+			}
+		}
+    }
 }
 
 
@@ -2092,14 +2242,18 @@ void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time)
 {
     double timeV_H=0.0;
     int miao=0;
-	int* FlowRate;
-	* FlowRate=DripMode.drip*DripMode.drips;
+	int FlowRate;
+	/*
+      流速ml/h = 滴数(滴/min)*60min /滴系数
+      *Drip* 60 代表1小时实际滴数  除以滴系数可算出对应流速为ml/h   
+    */
+	FlowRate = *Drip* 60/DripMode.drips;
     if(id==CHANGE_DRIP)
     {
         //timeV_H = Time->hour + (Time->min/60.0) + (Time->sec/3600.0);
-        if(*FlowRate <= 0.0)
+        if(FlowRate <= 0.0)
         {
-        	*FlowRate = 0.0;
+        	FlowRate = 0.0;
             Time->hour= 0;
             Time->min =0;
             Time->sec= 0;
@@ -2107,9 +2261,9 @@ void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time)
         }
         else
         {
-        	if(*FlowRate >= SystemMaintain.MaxSpeed)
+        	if(FlowRate >= SystemMaintain.MaxSpeed)
         	{
-        		*FlowRate = SystemMaintain.MaxSpeed;
+        		FlowRate = SystemMaintain.MaxSpeed;
         	}
         	if(*Quantity <= 0.0)
         	{
@@ -2121,7 +2275,7 @@ void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time)
         	}
 			else
 			{
-                timeV_H = ((*Quantity)/(*FlowRate))*3600;    
+                timeV_H = ((*Quantity)/(FlowRate))*3600;    
                 if(timeV_H<=1&&timeV_H!=0)
                 {
                     Time->hour = 0;
@@ -2152,9 +2306,9 @@ void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time)
         }
 		else
 		{
-        	if(*FlowRate <= 0.0)
+        	if(FlowRate <= 0.0)
         	{
-				*FlowRate = 0.0;
+				FlowRate = 0.0;
 				Time->hour= 0;
 	            Time->min =0;
 	            Time->sec= 0;
@@ -2162,7 +2316,7 @@ void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time)
         	}	
 			else
 			{
-                timeV_H = ((*Quantity)/(*FlowRate))*3600;    //预置量可能为0
+                timeV_H = ((*Quantity)/(FlowRate))*3600;    //预置量可能为0
                 if(timeV_H<=1&&timeV_H!=0)
                 {
                     Time->hour = 0;
@@ -2185,20 +2339,21 @@ void UpdateDripModeTheDisplay(int id,int* Drip ,double* Quantity, TIME* Time)
 
 float GetNowcumulant(void)
 {
-	return cumulantMode.Nowcumulant;
+	return SystemMaintain.Nowcumulant;
 }
 void SetNowcumulant(double nowanglenumber)
 {
-	cumulantMode.Nowcumulant=cumulantMode.Nowcumulant+nowanglenumber;
-	if(cumulantMode.Nowcumulant >= 9999.99)
+	SystemMaintain.Nowcumulant=SystemMaintain.Nowcumulant+nowanglenumber;
+	if(SystemMaintain.Nowcumulant >= 9999.99)
 	{
-		cumulantMode.Nowcumulant = 0.0;
+		SystemMaintain.Nowcumulant = 0.0;
 	}
 }
 
 void ClearNowcumulant(void)
 {
-	cumulantMode.Nowcumulant = 0.0; 
+	WriteSystemMaintainMessageToFlash();
+	SystemMaintain.Nowcumulant = 0.0; 
 }
 
 
@@ -2382,68 +2537,66 @@ double CalCumulant(double NowAngleNumber,double speed)
 {
 	double Cumulant=0.0;
 
-	if(speed>=800.0)  //(800ml/h~1200ml/h)
+
+	if(speed>=500.0)  //(800ml/h~1200ml/h)
 	{
-	
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("800\n");
+		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_MAXHIGH_ML*1);
 	}
-	else if(speed>=700.0) //(700ml/h~800ml/h)
-	{
-	
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("500\n");
-	}
-	else if(speed>=600.0) //(600ml/h~700ml/h)
-	{
-	
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("500\n");
-	}
-	else if(speed>=500.0) //(500ml/h~600ml/h)
-	{
-	
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("500\n");
-	}
-	else if(speed>=400.0) //(400ml/h~500ml/h)
-	{
-	
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("500\n");
-	}
-	else if(speed>=300.0) //(300ml/h~400ml/h)
-	{
-	
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("500\n");
-	}
-	else if(speed>=200.0) //(200ml/h~300ml/h)
+	else if(speed>=200.0 && speed<500)  //(800ml/h~1200ml/h)
 	{
 		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
-		//printf("200\n");
 	}
-	else if(speed>=50.0) //(50ml/h~200ml/h)
+	// else if(speed>=700.0 && speed<800.0) //(700ml/h~800ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=600.0 && speed<700.0) //(600ml/h~700ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=500.0 && speed<600.0) //(500ml/h~600ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=400.0 && speed<500.0) //(400ml/h~500ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=300.0 && speed<400.0) //(300ml/h~400ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
+	// 	//printf("500\n");
+	// }
+	// else if(speed>=200.0 && speed<300.0) //(200ml/h~300ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_HIGH_ML*1);
+	// 	//printf("200\n");
+	// }
+	else if(speed>=25.0 && speed<200.0) //(50ml/h~200ml/h)
 	{
 		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_ML*1);
 		//printf("50\n");
 	}
-	else if(speed>=25.0) //(25ml/h~50ml/h)
+	// else if(speed>=25.0 && speed<50.0) //(25ml/h~50ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_ML*2);
+	// 	//printf("25\n");
+	// }
+	else if(speed>=0.1 && speed<25.0) //(5ml/h~25ml/h)
 	{
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_ML*1);
-		//printf("25\n");
-	}
-	else if(speed>=5.0) //(5ml/h~25ml/h)
-	{
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_ML*1);
+		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_MIN_ML*1-0.3);
 		//printf("5\n");
 	}
-	else if(speed>=0.1) //(0.1ml/h~5ml/h)
-	{
-		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_ML*1);
-		//printf("0.1\n");
-		//printf("SPeed=%d\n",SPeed);
-	}
+	// else if(speed>=0.1 && speed<5.0) //(0.1ml/h~5ml/h)
+	// {
+	// 	Cumulant=(NowAngleNumber/360.0)/(CYLINDER_MIN_ML*2-0.3);
+	// 	//printf("0.1\n");
+	// 	//printf("SPeed=%d\n",SPeed);
+	// }
 	else //防呆
 	{
 		Cumulant=(NowAngleNumber/360.0)/(CYLINDER_ML*1);
@@ -2504,7 +2657,7 @@ _Bool CalAccumulativeBubble(unsigned int Photo,double AcBubTimeNumMs)
 
 _Bool JudgedDownBlockRelease_AD(int blocklevel,unsigned int  NowPrVal)
 {  
-	//blocklevel = getParamsettingBlockLevel();
+	//blocklevel = getParamsettingBlockLevel();j
 	if(blocklevel == 1)
 	{
 		if((NowPrVal) < press_Data.Pressure_newAD40)
@@ -2534,7 +2687,7 @@ _Bool JudgedDownBlockRelease_AD(int blocklevel,unsigned int  NowPrVal)
 
 
 //判断时候发生下阻塞
-_Bool JudgedInfusionDownBlock_AD(  unsigned int NowPrVal)
+_Bool JudgedInfusionDownBlock_AD(unsigned int NowPrVal)
 {
 	static unsigned char i_40kpa=0;
 	static unsigned char i_70kpa=0;
@@ -2630,8 +2783,7 @@ _Bool JudgedInfusionDownBlock_AD(  unsigned int NowPrVal)
 	}
 	else
 	{
-		
-		 return FALSE;
+		return FALSE;
 	}
 
 }
@@ -2648,15 +2800,15 @@ _Bool JudgedInfusionDownBlock_AD(  unsigned int NowPrVal)
 int getParamsettingBlockLevel()
 {
 	int tempdata=0;
-	if( ParamSetting.BlockLevel >=1 && ParamSetting.BlockLevel<6 )
+	if( ParamSetting.BlockLevel ==1 )
 	{
 		tempdata = 1;
 	}
-	else if(ParamSetting.BlockLevel >=6 && ParamSetting.BlockLevel<11)
+	else if(ParamSetting.BlockLevel ==2)
 	{
 		tempdata = 2;
 	}
-	else if(ParamSetting.BlockLevel >=11 && ParamSetting.BlockLevel<15)
+	else if(ParamSetting.BlockLevel ==3)
 	{
 		tempdata = 3;
 	}
@@ -2708,13 +2860,20 @@ extern _Bool enterkey;
 /* 输液器脱落检测 */
 void infusion_apparatus_detection(void)
 {
- //300ms的定时器
+    //300ms的定时器
 	calpressureADandValue(ParamSetting.BlockLevel);
-	//判断输液器
-	if(enterkey != true && !judgeIsRunScreen())
+	//判断输液器	
+	if(enterkey != true && !judgeIsRunScreen() && LoadingCompleted && ParamSetting.Pressure_Light)
+		JudgeInstallTube_R();
+	else if(enterkey != true && !judgeIsRunScreen() && LoadingCompleted)
 	{
 		JudgeInstallTube();
 	}	
+	else{
+		;
+	}
+
+
 }
 
 
@@ -2726,21 +2885,21 @@ void detection_motor_start_point_and_update_pressure(void)
 {
     static uint32_t ms_count;
 	//检测到取下输液夹
-	if(detection_motor_start_point_flag == 1)
-	{
-		 /* 检测电机是否到达起始点 */	
-      if(optocoupler_motor_arrive_motor_point == get_optocoupler_signal()&&MotorControl.status==MOTOR_RUN)
-	  {
-		 /* motor stop */
-		 TMC2226_MotorStop();
-		
-		 detection_motor_start_point_flag = 0; 
-		  
-	   }else if(MotorControl.status==MOTOR_STOP){	 
-		    /* motor run */
-		 TMC2226_MotorRun(1,0,2000);	   
-	  }	
-   }
+//	if(detection_motor_start_point_flag == 1)
+//	{
+//		 /* 检测电机是否到达起始点 */	
+//      if(optocoupler_motor_arrive_motor_point == get_optocoupler_signal()&&MotorControl.status==MOTOR_RUN)
+//	  {
+//		 /* motor stop */
+//		 TMC2226_MotorStop();
+//		
+//		 detection_motor_start_point_flag = 0; 
+//		  
+//	   }else if(MotorControl.status==MOTOR_STOP){	 
+//		    /* motor run */
+//		 TMC2226_MotorRun(1,0,2000);	   
+//	  }	
+//   }
 
    //电机处于运行状态时 每一个叶片更新一次压力值
    if(MotorControl.status==MOTOR_RUN)   
@@ -2756,45 +2915,100 @@ void detection_motor_start_point_and_update_pressure(void)
 	    ms_count++;
 	    if(ms_count>=1000){ /* 0.5ms * 1000  = 0.5s */
 	   
-	    //更新压力值   
-		update_pressure();   
-		ms_count = 0;  
-	   }
-     
+	     //更新压力值   
+		 update_pressure();   
+		 ms_count = 0;  
+	   }    
    }
+}
+
+
+void motor_run_start(void)
+{
+	
+	if(MotorControl.status==MOTOR_STOP){
+	
+	  TMC2226_MotorRun(1,0,2000);	
+		
+	}else if(optocoupler_motor_arrive_motor_point==get_optocoupler_signal()&&MotorControl.status==MOTOR_RUN){
+		
+	  TMC2226_MotorStop();
+	}
 }
 
 
 //输液器安装
 void JudgeInstallTube()
 {
-	int InstallFlag;
-	if( (sensorpack.DownPressure >= (SystemMaintain.AD0_Notube+100)) &&sensorpack.RightKnobStatus == 1)		//判断压力变化和旋钮状态
-	{
-		InstallFlag=1;	/*关*/
+    static int lastRightKnobStatus = 0;      // 上一次的按钮状态
+    static int hasInstalledFlag = 0;         // 是否已触发安装逻辑
+
+	// extern uint32_t UltraSonic_num;
+
+	sensorpack.OldPhoto = sensorpack.RightKnobStatus;
+
+	if((sensorpack.DownPressure >= (SystemMaintain.AD0_Notube+100)) && sensorpack.RightKnobStatus == 1)		//判断压力变化和旋钮状态
+	{ 
+		InstallFlag = 1;	/*关*/
 	}
 	else
 	{
-		InstallFlag=0;
+		InstallFlag = 0;
 	}
 	/*切换到安装了输液管*/
-	if(InstallFlag && (StaringOldPhoto==0))  
+	if(InstallFlag == 1 && (StaringOldPhoto==0) && hasInstalledFlag == 0)  
 	{
 		if(press_Data.Knob_Flag == 1)
 		{
 			press_Data.Knob_Flag = 0;
 		}
 		if(gt_disp_get_scr() != BrandChoice)
-		{
-			
+		{	
 			InfusionNow.ReminderFlag = 1;
 			airbubble_Data.airbubble_num = 0;
 			airbubble_Data.airbubble_time = 0;
+			hasInstalledFlag = 1;
 			gt_disp_stack_load_scr_anim(GT_SCR_ID_87, GT_SCR_ANIM_TYPE_NONE, 500, 0, false);
+			#if 0
+			if(UltraSonic_num == 0)
+			{
+				tmr_base_init(TMR1,29,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+				//	tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 12);   //c1dt  c1dtΪռ�ձ�		//50%
+				//	tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 10);   //c1dt  c1dtΪռ�ձ�		//70%
+			}
+			else if(UltraSonic_num == 1)
+			{
+				tmr_base_init(TMR1,27,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+			}
+			else if(UltraSonic_num == 2)
+			{
+				tmr_base_init(TMR1,25,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+			}
+			else if(UltraSonic_num == 3)
+			{
+				tmr_base_init(TMR1,24,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 12);
+			}
+			else if(UltraSonic_num == 4)
+			{
+				tmr_base_init(TMR1,23,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+			}
+			else
+			{
+				UltraSonic_num = 0;
+			}
+			#endif
 		}
+	
 	}/*切换到未安装了输液管*/
 	else if((InstallFlag==0) && StaringOldPhoto) 
 	{
+		//transfusion _clamp_fun();
+
 		if(gt_disp_get_scr() == BrandChoice && !my_judge_obj_exists(GT_SCR_ID_2))
 		{
 		  	
@@ -2803,9 +3017,96 @@ void JudgeInstallTube()
 		  gt_disp_stack_go_back(1);
 		}
 	}
+	if(sensorpack.RightKnobStatus == 0){
+		hasInstalledFlag = 0;
+	}
+
 	StaringOldPhoto=InstallFlag;
 }
 
+//输液器安装
+void JudgeInstallTube_R()
+{
+    static int lastRightKnobStatus = 0;      // 上一次的按钮状态
+    static int hasInstalledFlag = 0;         // 是否已触发安装逻辑
+
+	int InstallFlag;
+	// extern uint32_t UltraSonic_num;
+
+
+	if((sensorpack.DownPressure >= (SystemMaintain.AD0_Notube+100)))		//判断压力变化和旋钮状态
+	{ 
+		InstallFlag = 1;	/*关*/
+	}
+	else
+	{
+		InstallFlag = 0;
+	}
+	/*切换到安装了输液管*/
+	if(InstallFlag == 1 && (StaringOldPhoto==0))  
+	{
+		if(press_Data.Knob_Flag == 1)
+		{
+			press_Data.Knob_Flag = 0;
+		}
+		if(gt_disp_get_scr() != BrandChoice)
+		{	
+			InfusionNow.ReminderFlag = 1;
+			airbubble_Data.airbubble_num = 0;
+			airbubble_Data.airbubble_time = 0;
+			gt_disp_stack_load_scr_anim(GT_SCR_ID_87, GT_SCR_ANIM_TYPE_NONE, 500, 0, false);
+			#if 0
+			if(UltraSonic_num == 0)
+			{
+				tmr_base_init(TMR1,29,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+				//	tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 12);   //c1dt  c1dtΪռ�ձ�		//50%
+				//	tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 10);   //c1dt  c1dtΪռ�ձ�		//70%
+			}
+			else if(UltraSonic_num == 1)
+			{
+				tmr_base_init(TMR1,27,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+			}
+			else if(UltraSonic_num == 2)
+			{
+				tmr_base_init(TMR1,25,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+			}
+			else if(UltraSonic_num == 3)
+			{
+				tmr_base_init(TMR1,24,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 12);
+			}
+			else if(UltraSonic_num == 4)
+			{
+				tmr_base_init(TMR1,23,2); //pr div tmr_clk=160Mhz
+				tmr_channel_value_set(TMR1, TMR_SELECT_CHANNEL_1, 15);
+			}
+			else
+			{
+				UltraSonic_num = 0;
+			}
+			#endif
+		}
+	
+	}/*切换到未安装了输液管*/
+	else if((InstallFlag==0) && StaringOldPhoto) 
+	{
+		//transfusion _clamp_fun();
+
+		if(gt_disp_get_scr() == BrandChoice && !my_judge_obj_exists(GT_SCR_ID_2))
+		{
+		  	
+	      detection_motor_start_point_flag = 1;
+			
+		  gt_disp_stack_go_back(1);
+		}
+	}
+	
+
+	StaringOldPhoto=InstallFlag;
+}
 
 
 uint32_t SetProgressRunSpeed(double speed) 
@@ -2960,13 +3261,15 @@ void BattetyLowAndDepleteAlarm(unsigned char NowBatt)
 	}
 	else if(NowBatt==4)       /*放电*/
 	{  
-		if(sensorpack.voltagevalue <= 3)  //电池耗尽
+		if(sensorpack.voltagevalue <= 5)  //电池耗尽
 		{
 			
 			SetDEPLETEFlag(TRUE);
 			if(JudgedYesNoAlarm(ALARM_BATTERY_LOW))
 			{
 				ClearAlarm(ALARM_BATTERY_LOW);
+
+				
 			}
 			if(MotorControl.status != MOTOR_STOP)
 			{
@@ -3037,8 +3340,7 @@ _Bool JudgedInfusionUpBlock(unsigned int NowPre3AD)
 	}
 	else
 	{
-		
-		 return FALSE;
+		return FALSE;
 	}
 
 }
@@ -3046,23 +3348,37 @@ _Bool JudgedInfusionUpBlock(unsigned int NowPre3AD)
 
 int LockTimeCountDown(_Bool DevBool,_Bool LockTime)
 {
-	if(!GetLockFlag()) /*没有上锁*/
-	{	
-		if(DevBool){
-			LockTimeSec--;
-			if(LockTimeSec<=0)
-				{LockTimeSec=0;}    
-		}else{
-			LockTimeSec=LockTime*60;     
-		}
+	if(DevBool){
+		LockTimeSec--;
+		if(LockTimeSec<=0)
+			{LockTimeSec=0;}    
 	}else{
-		LockTimeSec=LockTime*60;  
+		LockTimeSec=LockTime*60;     
 	}
 	return LockTimeSec;
 }
 
 
+int OffTimeCountDown(_Bool DevBool,int OffTime)
+{
+	
+	if(!GetLockFlag() && MotorControl.status == MOTOR_STOP && touch_state == GT_INDEV_STATE_RELEASED) /*没有关机*/
+	{	
+		if(DevBool == true){
+			OffTimeSec--;
+			if(OffTimeSec<=0)
+				{OffTimeSec=0;}    
+		}else{
+			OffTimeSec=OffTime*60;
+		}
+	}
+	
+	else{
 
+		OffTimeSec=OffTime*60;
+	}
+	return OffTimeSec;
+}
 
 /*
 ***************************************************************************

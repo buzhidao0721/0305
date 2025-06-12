@@ -1,7 +1,7 @@
 /**
  * @file bsp_qspi_flash.c
  * @author Yang (your@email.com)
- * @brief 
+ * @brief
  * @version 0.1
  * @date 2023-09-07 16:05:28
  * @copyright Copyright (c) 2014-2023, Company Genitop. Co., Ltd.
@@ -57,7 +57,7 @@ void spiflash_init(void)
   spi_default_para_init(&spi_init_struct);
   spi_init_struct.transmission_mode = SPI_TRANSMIT_FULL_DUPLEX;
   spi_init_struct.master_slave_mode = SPI_MODE_MASTER;
-  spi_init_struct.mclk_freq_division = SPI_MCLK_DIV_8;
+  spi_init_struct.mclk_freq_division = SPI_MCLK_DIV_4;
   spi_init_struct.first_bit_transmission = SPI_FIRST_BIT_MSB;
   spi_init_struct.frame_bit_num = SPI_FRAME_8BIT;
   spi_init_struct.clock_polarity = SPI_CLOCK_POLARITY_HIGH;
@@ -65,7 +65,7 @@ void spiflash_init(void)
   spi_init_struct.cs_mode_selection = SPI_CS_SOFTWARE_MODE;
   spi_init(SPI4, &spi_init_struct);
   spi_enable(SPI4, TRUE);
-	
+
 	FLASH_CS_LOW();
 	FLASH_CS_HIGH();
 }
@@ -498,15 +498,15 @@ unsigned char gt_read_data(unsigned char* sendbuf , unsigned char sendlen , unsi
 {
 
     uint8_t i;
-	
-		
-	
+
+
+
     if(sendlen>5)
 		{
         return 0;
     }
 		FLASH_CS_LOW();
-		
+
     for(i=0;i<sendlen ;i++) //-1
     {
 			spi_byte_write(sendbuf[i]);

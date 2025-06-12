@@ -822,6 +822,16 @@ void gt_status_bar_set_font_color(gt_color_t color)
     gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
 }
 
+void my_status_bar_lab_set_font_color(gt_color_t color,gt_obj_st * lab)
+{
+    gt_obj_st * obj = lab;
+    GT_CHECK_BACK(obj);
+    _gt_status_bar_st * style = (_gt_status_bar_st * )obj;
+    style->font_color = color;
+    _set_font_color_call(obj, gt_label_set_font_color, color);
+    gt_event_send(obj, GT_EVENT_TYPE_DRAW_START, NULL);
+}
+
 void gt_status_bar_set_font_thick_cn(uint8_t thick)
 {
     gt_obj_st * obj = gt_status_bar_get_obj();

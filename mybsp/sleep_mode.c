@@ -3,6 +3,7 @@
 #include "clock_manage.h"
 #include "battery_manage.h"
 #include "audio_manage.h"
+#include "rtc.h"
 
 void rtc_config(void)
 {
@@ -229,7 +230,7 @@ void standby_mode_peripheral_deinit(void)
  	gpio_init(GPIOB, &gpio_init_struct);
 	
 	gpio_init_struct.gpio_pins = GPIO_PINS_7|GPIO_PINS_8|GPIO_PINS_9|GPIO_PINS_10;  
-   	gpio_init(GPIOE, &gpio_init_struct);
+  gpio_init(GPIOE, &gpio_init_struct);
 	
 	gpio_bits_write(GPIOB,GPIO_PINS_9,0);
 	gpio_bits_write(GPIOB,GPIO_PINS_15,1);
@@ -240,7 +241,7 @@ void standby_mode_peripheral_deinit(void)
 	gpio_bits_write(GPIOE,GPIO_PINS_10,0);
 	
 	gpio_init_struct.gpio_pins = GPIO_PINS_0|GPIO_PINS_1|GPIO_PINS_14|GPIO_PINS_15;  
-   	gpio_init(GPIOD, &gpio_init_struct);
+  gpio_init(GPIOD, &gpio_init_struct);
 	gpio_bits_write(GPIOD,GPIO_PINS_0,0);
  	gpio_bits_write(GPIOD,GPIO_PINS_1,0);	
 	gpio_bits_write(GPIOD,GPIO_PINS_14,0);
@@ -295,8 +296,9 @@ void rtc_config_(void)
   pwc_battery_powered_domain_access(TRUE);
 
   /* reset battery-powered domain register */
-  bpr_reset();
+  // bpr_reset();
 
+#if 1
   /* enable the lick */
   crm_clock_source_enable(CRM_CLOCK_SOURCE_LICK, TRUE);
 
@@ -305,7 +307,15 @@ void rtc_config_(void)
 
   /* select the rtc clock source */
   crm_rtc_clock_select(CRM_RTC_CLOCK_LICK);
-
+#else
+	
+    crm_clock_source_enable(CRM_CLOCK_SOURCE_LEXT, TRUE);
+    /* wait lext is ready */
+    while(crm_flag_get(CRM_LEXT_STABLE_FLAG) == RESET);
+    /* select the rtc clock source */
+    crm_rtc_clock_select(CRM_RTC_CLOCK_LEXT);
+#endif
+   
   /* enable rtc clock */
   crm_rtc_clock_enable(TRUE);
 
@@ -313,7 +323,8 @@ void rtc_config_(void)
   rtc_wait_update_finish();
 
   /* set rtc divider: set rtc period to 1sec */
-  rtc_divider_set(32767);
+  rtc_divider_set(40000);
+	//	rtc_divider_set(32767);
 
   /* wait for the register write to complete */
   rtc_wait_config_finish();
@@ -405,25 +416,78 @@ void status_io(void)
 
 */
 
+extern void weak_up(void);
+
+
+void key_weak_up_process(void)
+{
+	weak_up();       	
+}
+
+extern void key_gpio_init(void);
 
 /* pc2浮空输入 */
 void bat_low_Floated_input(void)
 {
 	
-
-
 }
 
+void weak_up_1MHZ(void)
+{
+  /* config vector table offset */
+	nvic_vector_table_set(NVIC_VECTTAB_FLASH, 0x00000);
+	
+	system_clock_config(USE_1MHZ);
+	
+	nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
+	
+	__enable_irq();
+	
+  // delay_init();
+  led_gpio_init();
+	key_gpio_init();
 
+  gpio_bat_init(1); //电源检测
+
+  led_on(BAT_LED);
+	led_on(AC_LED);		 
+  uint8_t flag;    
+
+  while(1)
+  {
+   //未检测到网电源时进入睡眠模式
+   if(!DC_Detection){
+
+     low_power_consumption();
+
+   }else if(DC_Detection){
+    
+      led_on(BAT_LED);
+	    led_on(AC_LED);	
+   }
+
+   //按键按下时候开机
+   if(gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)==1)
+   {
+     weak_up(); 
+   }
+  }
+}
+
+#if debug
 void  rtc_weak_up_process(void)
 {
     gpio_bat_control(true);   //此处打开会增加功耗，不打开无法检测电池是否脱落
 	gpio_bat_init(1);
-//	io_deinit();
-//	BUZZER_control(false);
-	for(int i = 0; i<=220; i++);
 		
-	if(DC_Detection || AC_Detection )
+	for(int i = 0; i<=220; i++);
+	
+	if(DC_Detection&&AC_Detection==0){
+			
+	   gpio_bat_control(false);		
+		
+	}		
+	else if(DC_Detection || AC_Detection )
 	 {	
 	     gpio_bat_control(false);		
 	 }
@@ -433,17 +497,27 @@ void  rtc_weak_up_process(void)
 		 BeepStart();  		
     }
 }
+#else
 
-extern void weak_up(void);
+void  rtc_weak_up_process(void)
+{  
+    gpio_bat_init(1); //电源检测
 
+    if(!DC_Detection&&!AC_Detection)
+    {
+        beep_init(2);	
+	    BeepStart();  		 
+    }
+    else if(DC_Detection)//网电源插入时唤醒
+    {
+        pwc_reset(); //pwc复位
+           
+        weak_up_1MHZ(); //1MHZ唤醒 点亮led  
+    }
 
-void key_weak_up_process(void)
-{
-	 weak_up();       	
 }
+#endif
 
-
-extern void key_gpio_init(void);
 
 
 void low_power_consumption(void)
@@ -456,38 +530,37 @@ void low_power_consumption(void)
 //    nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 	
     /* enable pwc clock */
-    crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
+    crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);    //电源控制时钟
 	//RTC
 	crm_periph_clock_enable(CRM_BPR_PERIPH_CLOCK, TRUE);
+    pwc_wakeup_pin_enable(PWC_WAKEUP_PIN_1, TRUE);  //使能低功耗唤醒引脚时钟
+		rtc_time_get();
 		
-    pwc_wakeup_pin_enable(PWC_WAKEUP_PIN_1, TRUE);
-	
-	 if(pwc_flag_get(PWC_STANDBY_FLAG) != RESET)
-   {
+	if(pwc_flag_get(PWC_STANDBY_FLAG) != RESET)   
+    {
     /* wakeup from standby */    
 	   //rtc
-	    if( SET == rtc_flag_get(RTC_TA_FLAG))
-	  {		  	         	  
-		  rtc_weak_up_process();
-		  
-	  }else{
-	  	  
-		  key_weak_up_process();	    
-	  }	  	  
-     pwc_flag_clear(PWC_STANDBY_FLAG);
-   }
+	    if( SET == rtc_flag_get(RTC_TA_FLAG))  //检测RTC闹钟标志位
+	    {
+				
+		    rtc_weak_up_process();  
+	    }else{                                  
+            key_weak_up_process();	    //按键唤醒
+        }	  	  
+    pwc_flag_clear(PWC_STANDBY_FLAG);
+    }
 
-   if(pwc_flag_get(PWC_WAKEUP_FLAG) != RESET)
-   {
-     /* wakeup event occurs */	 
-     pwc_flag_clear(PWC_WAKEUP_FLAG);	
-   }
+    if(pwc_flag_get(PWC_WAKEUP_FLAG) != RESET)
+    {
+        /* wakeup event occurs */	 
+        pwc_flag_clear(PWC_WAKEUP_FLAG);	
+    }
    
 //   gpio_bat_control(false);
    
-   rtc_config_();
+   rtc_config_();			//
    
-   rtc_alarm_config(6);
+   rtc_alarm_config(6);		//RTC闹钟中断设置
 
     /* enter standby mode */
    pwc_standby_mode_enter();

@@ -11,15 +11,23 @@ void audio_gpio_init()
 	gpio_init_type  gpio_init_struct={0};
 	// iomux_type *iomuxtype;
 	/*enable the gpio click*/
-	crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+
+	#if 0
+	crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK,FALSE);
+	crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK,FALSE);
+	crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK,FALSE);
+
+	#else
+	crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK,TRUE);
 	crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK,TRUE);
 	crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK,TRUE);
-		
+	#endif	
+
 	/*PA5 30 audio-pw*/
 	gpio_init_struct.gpio_pins = GPIO_PINS_5;
 	gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
 	gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
-	gpio_init_struct.gpio_pull = GPIO_PULL_UP;
+	gpio_init_struct.gpio_pull = GPIO_PULL_DOWN;
 	gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
 	gpio_init(GPIOA, &gpio_init_struct);
 	
@@ -45,53 +53,54 @@ power_state :
 
 void beep_init(uint8_t power_state)
 {
-	//54 PB15 TMR12_CH2 pwm���
-	gpio_init_type  gpio_init_struct={0};
-	crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK,TRUE);
-	crm_periph_clock_enable(CRM_TMR12_PERIPH_CLOCK,TRUE);
-	crm_periph_clock_enable(CRM_IOMUX_PERIPH_CLOCK,TRUE);
+  //54 PB15 TMR12_CH2 pwm���
+  gpio_init_type  gpio_init_struct={0};
+  crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK,TRUE);
+  crm_periph_clock_enable(CRM_TMR12_PERIPH_CLOCK,TRUE);
+  crm_periph_clock_enable(CRM_IOMUX_PERIPH_CLOCK,TRUE);
 
-	gpio_init_struct.gpio_pins = GPIO_PINS_15;
-	gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
-	gpio_init_struct.gpio_out_type = GPIO_PULL_UP;
-	gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
-	gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-	gpio_init(GPIOB, &gpio_init_struct);
-	
-	if(power_state==1)
-	{
-	  tmr12_init(USE_240MHZ);		
-	}else if(power_state ==2)
-	{
-	 tmr12_init(USE_1MHZ);	
-	}
-
-	
+  gpio_init_struct.gpio_pins = GPIO_PINS_15;
+  gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+  gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+  gpio_init(GPIOB, &gpio_init_struct);
+  
+  if(power_state==1)
+  {
+    tmr12_init(USE_240MHZ);     
+  }else if(power_state ==2)
+  {
+   tmr12_init(USE_1MHZ);  
+  }   
 }
 
 void BeepStart(void)
 {
-	tmr_counter_enable(TMR12, TRUE);
+  crm_periph_clock_enable(CRM_TMR12_PERIPH_CLOCK,TRUE);
+  gpio_bits_write(GPIOB,GPIO_PINS_15,TRUE);
+  tmr_counter_enable(TMR12, TRUE);
 }
 
 void BeepWork(void)
 {
-	static uint8_t pwm_on=1; 
-	if(pwm_on==1) 
-	{
-		tmr_counter_enable(TMR12, TRUE); 
-		pwm_on=0;
-	}
-	else 
-	{
-		tmr_counter_enable(TMR12, FALSE);
-		pwm_on=1;
-	}
+  static uint8_t pwm_on=1; 
+  if(pwm_on==1) 
+  {
+    tmr_counter_enable(TMR12, TRUE); 
+    pwm_on=0;
+  }
+  else 
+  {
+    tmr_counter_enable(TMR12, FALSE);
+    pwm_on=1;
+  }
 }
 
 void BeepStop(void)
 {
-	tmr_counter_enable(TMR12, FALSE);	
+  crm_periph_clock_enable(CRM_TMR12_PERIPH_CLOCK,FALSE);
+  tmr_counter_enable(TMR12, FALSE);   
+  gpio_bits_write(GPIOB,GPIO_PINS_15,FALSE);
 }
 
 #if 0

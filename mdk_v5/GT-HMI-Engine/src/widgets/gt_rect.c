@@ -59,7 +59,7 @@ const gt_obj_class_st gt_rect_class = {
 
 static inline void _gt_rect_init_widget(gt_obj_st * rect) {
     _gt_rect_st * style = (_gt_rect_st * )rect;
-   
+
     gt_color_t fg_color;
     if( rect->area.w == 0 || rect->area.h == 0){
         return;
@@ -133,8 +133,8 @@ static inline void _lost_focus_rect_handler(gt_obj_st *obj) {
  * @param e event
  */
 static void _event_cb(struct gt_obj_s * obj, gt_event_st * e) {
-    gt_event_type_et code = gt_event_get_code(e);
-    switch(code) {
+    gt_event_type_et code_val = gt_event_get_code(e);
+    switch(code_val) {
         case GT_EVENT_TYPE_DRAW_START:
             GT_LOGV(GT_LOG_TAG_GUI, "start draw");
             gt_disp_invalid_area(obj);
@@ -181,7 +181,7 @@ static void _gt_rect_init_style(gt_obj_st * rect)
     _gt_rect_st * style = (_gt_rect_st * )rect;
 
     style->fill     = 1;
-    style->radius   = 0;
+    style->radius   = 4;
     style->color_background = gt_color_white();
     style->color_border     = gt_color_white();
     style->color_pressed    = gt_color_feedback();
@@ -205,7 +205,7 @@ gt_obj_st * gt_rect_create(gt_obj_st * parent)
     if (NULL == obj) {
         return NULL;
     }
-    
+
     obj->fixed = false;
     _gt_rect_init_style(obj);
     return obj;

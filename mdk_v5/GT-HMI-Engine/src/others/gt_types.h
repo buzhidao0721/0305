@@ -32,7 +32,7 @@ extern "C" {
 
 #endif
 
-#define REDUCE_DEFAULT     (2)
+#define FOCUS_W_DEFAULT     (2)
 
 /* typedef --------------------------------------------------------------*/
 
@@ -51,12 +51,16 @@ extern "C" {
     #endif
 #endif
 
+typedef uint32_t gt_addr_t;
+
 /**
  * @brief screen id
  */
 typedef int16_t gt_scr_id_t;
 
 typedef int16_t gt_size_t;
+
+typedef float gt_float_t;
 
 /**
  * @brief Font family type
@@ -87,6 +91,18 @@ typedef int16_t gt_file_header_idx_t;
  * @brief radius unit
  */
 typedef uint16_t gt_radius_t;
+
+/**
+ * @brief layout property value
+ */
+typedef uint16_t gt_layout_prop_t;
+
+/**
+ * @brief The gap size value
+ */
+typedef uint8_t gt_gap_t;
+
+typedef uint8_t gt_font_width_t;
 
 /**
  * @brief The screen turn next screen animation type
@@ -146,9 +162,102 @@ typedef enum type_widget_e {
     GT_TYPE_DIALOG      = 30,       ///< dialog, floating widget
     GT_TYPE_CHAT        = 31,       ///< chat
     GT_TYPE_STATUS_BAR  = 32,       ///< status bar, floating widget
+    GT_TYPE_GRAPH       = 33,       ///< graph
+    GT_TYPE_MEDIA_PLAYER= 34,       ///< media player
+    GT_TYPE_BIT_IMG     = 35,       ///< bit img
+    GT_TYPE_ARC         = 36,       ///< arc
+    GT_TYPE_SELECT      = 37,       ///< select
+    GT_TYPE_TABLE       = 38,       ///< table
+    GT_TYPE_MARKDOWN    = 39,       ///< markdown
+    GT_TYPE_CROSS_LAYOUT = 40,       ///< cross layout
+    GT_TYPE_CALENDAR    = 41,       ///< calendar
+    GT_TYPE_SPECTRUM    = 42,       ///< spectrum
+    GT_TYPE_SPECTRUM_LINE = 43,     ///<< spectrum line
 
     GT_TYPE_TOTAL,                  ///< count total of type
 }gt_obj_type_et;
+
+/**
+ * @brief graphs type enum definition
+ */
+typedef enum gt_graphs_type_e {
+    GT_GRAPHS_TYPE_POINT = 0,
+    GT_GRAPHS_TYPE_LINE,
+    GT_GRAPHS_TYPE_CURVE,
+    GT_GRAPHS_TYPE_BAR,
+}gt_graphs_type_et;
+
+typedef enum gt_brush_type_e {
+    GT_BRUSH_TYPE_ROUND = 0,
+    GT_BRUSH_TYPE_RECT,
+}gt_brush_type_et;
+
+enum gt_layout_type_e {
+    GT_LAYOUT_TYPE_FIXED = 0,
+    GT_LAYOUT_TYPE_FLEX,
+
+    _GT_LAYOUT_TYPE_TOTAL,
+};
+
+typedef gt_layout_prop_t gt_layout_type_t;
+
+enum gt_layout_flex_direction_e {
+    GT_LAYOUT_FLEX_DIR_ROW = 0,
+    GT_LAYOUT_FLEX_DIR_ROW_REVERSE,
+    GT_LAYOUT_FLEX_DIR_COLUMN,
+    GT_LAYOUT_FLEX_DIR_COLUMN_REVERSE,
+
+    _GT_LAYOUT_FLEX_DIR_TOTAL,
+};
+
+typedef gt_layout_prop_t gt_layout_flex_direction_t;
+
+enum gt_layout_justify_content_e {
+    GT_LAYOUT_JUSTIFY_CONTENT_START = 0,        /** left to right, or top to bottom */
+    GT_LAYOUT_JUSTIFY_CONTENT_END,              /** right to left, or bottom to top */
+    GT_LAYOUT_JUSTIFY_CONTENT_CENTER,           /** the center expend to both sides */
+    GT_LAYOUT_JUSTIFY_CONTENT_SPACE_BETWEEN,    /** space between, Gap = item_count - 1 */
+    GT_LAYOUT_JUSTIFY_CONTENT_SPACE_AROUND,     /** space around, Gap = item_count */
+    GT_LAYOUT_JUSTIFY_CONTENT_SPACE_EVENLY,     /** space evenly, Gap = item_count + 1 */
+
+    _GT_LAYOUT_JUSTIFY_CONTENT_TOTAL,
+};
+
+typedef gt_layout_prop_t gt_layout_justify_content_t;
+
+enum gt_layout_align_items_e {
+    GT_LAYOUT_ALIGN_ITEMS_START = 0,    /** top or left border align */
+    GT_LAYOUT_ALIGN_ITEMS_END,          /** bottom or right border align */
+    GT_LAYOUT_ALIGN_ITEMS_CENTER,       /** center align */
+
+    _GT_LAYOUT_ALIGN_ITEMS_TOTAL,
+};
+
+typedef gt_layout_prop_t gt_layout_align_items_t;
+
+enum gt_layout_shrink_e {
+    GT_LAYOUT_SHRINK_DISABLE = 0,   /** All items will be display full size */
+    GT_LAYOUT_SHRINK_ENABLE,        /** All items display area limited by parent area */
+};
+
+typedef gt_layout_prop_t gt_layout_shrink_t;
+
+typedef struct gt_point_s {
+    gt_size_t x;
+    gt_size_t y;
+}gt_point_st;
+
+typedef struct gt_point_f_s {
+    gt_float_t x;
+    gt_float_t y;
+}gt_point_f_st;
+
+typedef struct gt_padding_s {
+    gt_size_t left;
+    gt_size_t right;
+    gt_size_t top;
+    gt_size_t bottom;
+}gt_padding_st;
 
 /**
  * @brief return status
@@ -169,12 +278,22 @@ typedef struct _gt_area_s {
     uint16_t h;     ///< The height of area
 }gt_area_st;
 
+typedef struct gt_range_s {
+    gt_float_t start;
+    gt_float_t end;
+}gt_range_st;
+
 typedef struct _gt_area_abs_s {
     gt_size_t left;
     gt_size_t right;
     gt_size_t top;
     gt_size_t bottom;
 }gt_area_abs_st;
+
+typedef struct gt_buffer_s {
+    uint32_t len;
+    uint8_t * ptr;
+}gt_buffer_st;
 
 /**
  * @brief widget selected state

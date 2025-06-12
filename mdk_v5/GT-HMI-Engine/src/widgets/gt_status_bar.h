@@ -175,6 +175,7 @@ void gt_status_bar_set_font_family_numb(gt_family_t family);
 void gt_status_bar_set_font_size(uint8_t size);
 void gt_status_bar_set_font_gray(uint8_t gray);
 void gt_status_bar_set_font_color(gt_color_t color);
+void my_status_bar_lab_set_font_color(gt_color_t color,gt_obj_st * lab);
 void gt_status_bar_set_font_thick_cn(uint8_t thick);
 void gt_status_bar_set_font_thick_en(uint8_t thick);
 

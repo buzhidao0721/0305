@@ -93,7 +93,7 @@
 
 #if defined(__ICCARM__) || defined(__CC_ARM) || defined(__GNUC__)
     #include <stdint.h>
-    static uint32_t systemcoreclock = 240000000; // 240000000; 
+    static uint32_t systemcoreclock = 160000000;  // 200 000 000; 
 #endif
 
 
@@ -113,11 +113,11 @@
 #define configUSE_IDLE_HOOK			0	//空闲任务处理程序
 #define configUSE_TICK_HOOK			0  // for vApplicationTickHook() �?否启用定时器�?�?处理程序
 #define configCPU_CLOCK_HZ			( ( unsigned long ) systemcoreclock )
-#define configTICK_RATE_HZ			( ( TickType_t ) 2000 ) //设置系统时钟
+#define configTICK_RATE_HZ			( ( TickType_t ) 1000 ) //设置系统时钟
 #define configMAX_PRIORITIES		( 5 ) //优先级的最大数
 #define configMINIMAL_STACK_SIZE	( ( unsigned short ) 128 )
 #define configSUPPORT_DYNAMIC_ALLOCATION        1     //�?否支持动态分配内�?
-#define configTOTAL_HEAP_SIZE		( ( size_t ) ( 15 * 1024 ) )  //原本是30
+#define configTOTAL_HEAP_SIZE		( ( size_t ) ( 30 * 1024 ) )  //原本是30
 #define configMAX_TASK_NAME_LEN		( 16 )
 #define configUSE_16_BIT_TICKS		0  //设置系统时钟的分辨率
 #define configIDLE_SHOULD_YIELD		1   //空闲任务�?否应该�?�出CPU资源

@@ -1,10 +1,10 @@
 .\objects\spi.o: APP\spi.c
 .\objects\spi.o: APP\spi.h
 .\objects\spi.o: .\BSP\at32f403a_407_board.h
-.\objects\spi.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\spi.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\spi.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\spi.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\spi.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\spi.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\spi.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\spi.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\spi.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h

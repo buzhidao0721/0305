@@ -57,9 +57,19 @@
   "C_Cpp_Runner.useLinkTimeOptimization": false,
   "C_Cpp_Runner.msvcSecureNoWarnings": false,
   "files.associations": {
-    "optocoupler_manage.h": "c",
-    "stdbool.h": "c",
-    "stddef.h": "c",
-    "sstream": "c"
+    "hx711.h": "c",
+    "system_error": "c",
+    "voltage_detection.h": "c",
+    "gt.h": "c",
+    "library_infusion.h": "c",
+    "infusion.h": "c",
+    "bsp_usb.h": "c",
+    "stdio.h": "c",
+    "bsp_qspi_flash.h": "c",
+    "library_history.h": "c",
+    "ui.h": "c",
+    "at32f403a_407_board.h": "c",
+    "gt_obj.h": "c",
+    "gt_mem.h": "c"
   }
 }

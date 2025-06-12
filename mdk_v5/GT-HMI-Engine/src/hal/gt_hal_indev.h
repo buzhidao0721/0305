@@ -20,26 +20,53 @@ extern "C" {
 #include "../others/gt_anim.h"
 
 /* define ---------------------------------------------------------------*/
+#ifndef GT_INDEV_SIMULATE_POINTER
+    /**
+     * @brief Simulate pointer input device
+     *      [default: 0]
+     */
+    #define GT_INDEV_SIMULATE_POINTER       0
+#endif
 
 /* default gesture repeat */
 
+#ifndef GT_CFG_DEFAULT_PRESSING_TIME_MS
 /* ms repeat trigger once event */
-#define GT_CFG_DEFAULT_POINT_LONG_PRESS_TIMERS      300
+    #define GT_CFG_DEFAULT_PRESSING_TIME_MS         300
+#endif
+
+#ifndef GT_CFG_DEFAULT_LONG_PRESSED_TIME_MS
+    #define GT_CFG_DEFAULT_LONG_PRESSED_TIME_MS     500
+#endif
 
 #define GT_CFG_DEFAULT_POINT_GERSTURE_PIXEL_HOR     (GT_SCREEN_WIDTH >> 4)
 
 #define GT_CFG_DEFAULT_POINT_GERSTURE_PIXEL_VER     (GT_SCREEN_HEIGHT >> 4)
 
-#define GT_CFG_DEFAULT_POINT_SCROLL_PIXEL           3
+#ifndef GT_CFG_DEFAULT_POINT_SCROLL_PIXEL
+    /**
+     * @brief The initial sliding distance used to determine the sliding direction.
+     */
+    #define GT_CFG_DEFAULT_POINT_SCROLL_PIXEL       5
+#endif
 
-/** Drag throw slow-down in [%]. Greater value: faster(far)[0] -> slow-down[100] */
-#define GT_CFG_DEFAULT_POINT_SCROLL_THROW           10
-
-#define GT_CFG_DEFAULT_POINT_SCROLL_LIMIT           10
+#ifndef GT_CFG_DEFAULT_POINT_SCROLL_THROW
+    /**
+     * @brief Drag throw slow-down in [%]. Greater value:
+     *      faster(far)[0] -> slow-down[100]
+     */
+    #define GT_CFG_DEFAULT_POINT_SCROLL_THROW       10
+#endif
 
 /** home gesture default time and pix */
-#define GT_CFG_DEFAULT_POINT_HOME_GESTURE_TIME              (500)   //ms
-#define GT_CFG_DEFAULT_POINT_HOME_GESTURE_PIXEL             (10)    //px
+#ifndef GT_CFG_DEFAULT_POINT_HOME_GESTURE_TIME
+    /** ms */
+    #define GT_CFG_DEFAULT_POINT_HOME_GESTURE_TIME          (500)
+#endif
+
+#ifndef GT_CFG_DEFAULT_POINT_HOME_GESTURE_PIXEL
+    #define GT_CFG_DEFAULT_POINT_HOME_GESTURE_PIXEL         (20)
+#endif
 #define GT_CFG_DEFAULT_AREA_HOME_GESTURE_TOP                (GT_CFG_DEFAULT_POINT_HOME_GESTURE_PIXEL)    //@ref GT_EVENT_TYPE_INPUT_HOME_GESTURE_TOP
 #define GT_CFG_DEFAULT_AREA_HOME_GESTURE_BOTTOM             (GT_CFG_DEFAULT_POINT_HOME_GESTURE_PIXEL)    //@ref GT_EVENT_TYPE_INPUT_HOME_GESTURE_BOTTOM
 #define GT_CFG_DEFAULT_AREA_HOME_GESTURE_LEFT               (GT_CFG_DEFAULT_POINT_HOME_GESTURE_PIXEL)    //@ref GT_EVENT_TYPE_INPUT_HOME_GESTURE_LEFT
@@ -53,7 +80,7 @@ extern "C" {
 typedef enum _gt_indev_type_e {
     GT_INDEV_TYPE_NONE,        ///< nothing input dev
     GT_INDEV_TYPE_POINTER,     ///< touch-pad, mouse
-    GT_INDEV_TYPE_KEYPAD,      ///< keypad
+    GT_INDEV_TYPE_KEYPAD,      ///< keypad @ref gt_key_et binding
     GT_INDEV_TYPE_BUTTON,      ///< button
 }gt_indev_type_et;
 
@@ -77,9 +104,15 @@ typedef enum{
 
     GT_DIR_LEFT ,     ///< left
     GT_DIR_RIGHT,     ///< right
+
+    _GT_DIR_MAX_COUNT,
 }gt_dir_et;
 
 typedef enum {
+    GT_KEY_NEXT      = 9,   /*0x09, '\t'*/  // focus next
+    GT_KEY_ENTER     = 10,  /*0x0A, '\n' Global or object */
+    GT_KEY_PREV      = 11,  /*0x0B, '*/     // focus previous
+
     GT_KEY_UP        = 17,  /*0x11*/
     GT_KEY_DOWN      = 18,  /*0x12*/
     GT_KEY_RIGHT     = 19,  /*0x13*/
@@ -87,11 +120,24 @@ typedef enum {
     GT_KEY_ESC       = 27,  /*0x1B*/
     GT_KEY_DEL       = 127, /*0x7F*/
     GT_KEY_BACKSPACE = 8,   /*0x08*/
-    GT_KEY_ENTER     = 10,  /*0x0A, '\n'*/
-    GT_KEY_NEXT      = 9,   /*0x09, '\t'*/
-    GT_KEY_PREV      = 11,  /*0x0B, '*/
     GT_KEY_HOME      = 2,   /*0x02, STX*/
     GT_KEY_END       = 3,   /*0x03, ETX*/
+
+    GT_KEY_F1        = 0x70,
+    GT_KEY_F2        = 0x71,
+    GT_KEY_F3        = 0x72,
+    GT_KEY_F4        = 0x73,
+    GT_KEY_F5        = 0x74,
+    GT_KEY_F6        = 0x75,
+    GT_KEY_F7        = 0x76,
+    GT_KEY_F8        = 0x77,
+    GT_KEY_F9        = 0x78,
+    GT_KEY_F10       = 0x79,
+    GT_KEY_F11       = 0x7A,
+    GT_KEY_F12       = 0x7B,
+
+    GT_KEY_MENU      = GT_KEY_F1,   /** Global event toggle key */
+    GT_KEY_BACK      = GT_KEY_F12,  /** Global event */
 
     GT_KEY_NONE      = 0xFFFFFFF,
 }gt_key_et;
@@ -101,13 +147,13 @@ typedef enum {
  */
 typedef struct {
     gt_point_st point; ///< For GT_INDEV_TYPE_POINTER the currently pressed point
-    uint32_t key;     ///< For GT_INDEV_TYPE_KEYPAD the currently pressed key
-    uint32_t btn_id;  ///< For GT_INDEV_TYPE_BUTTON the currently pressed button
-    int16_t enc_diff; ///< For GT_INDEV_TYPE_ENCODER number of steps since the previous read
+    uint32_t key;      ///< For GT_INDEV_TYPE_KEYPAD the currently pressed key, @ref gt_key_et
+    uint32_t btn_id;   ///< For GT_INDEV_TYPE_BUTTON the currently pressed button
+    int16_t enc_diff;  ///< For GT_INDEV_TYPE_ENCODER number of steps since the previous read
 
-    gt_indev_state_et state; ///< GT_INDEV_STATE_REL or GT_INDEV_STATE_PR
-	uint8_t continue_reading:1;  ///< If set to true, the read callback is invoked again
-    uint8_t reserved:7;          ///< Reserved for future use
+    gt_indev_state_et state;        ///< GT_INDEV_STATE_REL or GT_INDEV_STATE_PR
+    uint8_t continue_reading : 1;   ///< If set to true, the read callback is invoked again
+    uint8_t reserved:7;             ///< Reserved for future use
 } gt_indev_data_st;
 
 /**
@@ -118,11 +164,12 @@ typedef struct _gt_indev_drv_s
     gt_indev_type_et type;
     void (*read_cb)(struct _gt_indev_drv_s * indev_drv, gt_indev_data_st * data);
 
-    gt_size_t limit_timers_long_press;          ///< long press timers
-    gt_size_t limit_pixel_gesture_ver;          ///< move pixel trigger once event
-    gt_size_t limit_pixel_gesture_hor;          ///< move pixel trigger once event
-    uint8_t limit_pixel_scroll;               ///< scroll pixel trigger scroll event
-    uint8_t limit_scroll_throw;               ///< [%]
+    gt_size_t limit_time_long_pressed;      ///< long pressed time
+    gt_size_t limit_time_pressing;          ///< pressing time
+    gt_size_t limit_pixel_gesture_ver;      ///< move pixel trigger once event
+    gt_size_t limit_pixel_gesture_hor;      ///< move pixel trigger once event
+    uint8_t limit_pixel_scroll;             ///< scroll pixel trigger scroll event
+    uint8_t limit_scroll_throw;             ///< [%]
 
 }gt_indev_drv_st;
 
@@ -133,13 +180,12 @@ typedef struct _gt_indev_s {
     gt_indev_drv_st * drv;
 
     uint32_t timestamp_start;
-    uint32_t timestamp_long_press;
+    uint32_t timestamp_pressing;
+    uint32_t timestamp_long_pressed;
 
     gt_indev_state_et state;
-    union
-    {
-        struct _point
-        {
+    union data_union {
+        struct _point {
             gt_point_st act;            ///< the first point of touch input device
             gt_point_st newly;          ///< last point of touch input device
             gt_point_st last;           ///< used to judge gesture
@@ -153,22 +199,24 @@ typedef struct _gt_indev_s {
             struct gt_obj_s * obj_origin;    //< The object of first touch
             struct gt_obj_s * obj_scroll;    ///< The object of gesture
 
-            uint16_t gesture : 3;          ///< @ref gt_dir_et gesture of touch input device point
-            uint16_t count_point : 3;
-            uint16_t reserved : 10;
+            uint16_t gesture : 3;           ///< @ref gt_dir_et gesture of touch input device point
+            uint16_t is_home_gesture : 1;   ///< gestrue is home handler
+            uint16_t reserved : 12;
         }point;
 
-        struct _button
-        {
+        struct _button {
             uint16_t id;
             uint16_t count_keydown;
         }button;
 
-        struct _keypad
-        {
+        struct _keypad {
             uint32_t key;
-            uint32_t count_keydown;
             struct gt_obj_s * obj_target;    ///< The object of first touch
+            struct gt_obj_s * obj_origin;    ///< The object of first touch
+
+            uint16_t lock : 1;
+            uint16_t last_layer : 1; // 0: scr, 1: layer top
+            uint16_t reserved : 14;
         }keypad;
     }data;
 
@@ -176,8 +224,7 @@ typedef struct _gt_indev_s {
 }gt_indev_st;
 
 typedef struct gt_indev_param_st {
-    union
-    {
+    union {
         gt_point_st point;
         uint16_t button_id;
         uint32_t keypad_key;
@@ -245,6 +292,10 @@ gt_indev_st * gt_indev_get_dev_by_idx(uint8_t idx);
  * @return uint8_t
  */
 uint8_t gt_indev_get_dev_count(void);
+
+#if GT_INDEV_SIMULATE_POINTER
+gt_indev_st * gt_hal_indev_get_simulate_drv(void);
+#endif
 
 #ifdef __cplusplus
 } /*extern "C"*/

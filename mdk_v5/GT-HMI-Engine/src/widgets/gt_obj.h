@@ -25,12 +25,6 @@ extern "C" {
 
 
 /* typedef --------------------------------------------------------------*/
-
-typedef struct _gt_point_s {
-    gt_size_t x;
-    gt_size_t y;
-}gt_point_st;
-
 typedef struct _gt_obj_event_attr_s {
     struct _gt_obj_event_attr_s * next_ptr;
     gt_event_cb_t user_cb;
@@ -42,8 +36,9 @@ typedef struct _gt_obj_event_attr_s {
  * @brief save all indev/disp/others dev data
  */
 typedef struct _gt_obj_process_attr_s {
-    gt_point_st point;      //click point(note: the point is for object inside offset)
-    gt_point_st scroll;     //scroll distance, default is 0
+    gt_point_st point;          //click point(note: the point is for object inside offset)
+    gt_point_st scroll;         //scroll distance, default is 0
+    gt_point_st scroll_prev;    // remark previous scroll distance
 }gt_obj_process_attr_st;
 
 typedef enum {
@@ -74,6 +69,35 @@ typedef enum {
     GT_OBJ_TRIGGER_MODE_SWITCH  = 1,
 }gt_obj_trigger_mode_et;
 
+#if GT_USE_WIDGET_LAYOUT
+/**
+ * @brief Owner Childs widget layout type
+ */
+typedef struct gt_obj_container_s {
+    gt_gap_t gap;   /** justify content dir gap value */
+
+    gt_layout_type_t layout_type : 1;                   /** 0[default]: fixed position; 1: flex position @ref gt_layout_type_e */
+    gt_layout_flex_direction_t flex_direction : 2;      /** main axis direction @ref gt_layout_flex_direction_e */
+    gt_layout_justify_content_t justify_content : 3;    /** main axis align @ref gt_layout_justify_content_e */
+    gt_layout_align_items_t align_items : 2;            /** second axis align @ref gt_layout_align_items_e */
+    gt_layout_shrink_t shrink : 1;                      /** 0[default]: shrink disable; 1: shrink enable @ref gt_layout_shrink_e */
+    gt_layout_prop_t reserved : 7;
+}gt_obj_container_st;
+#endif
+
+#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
+/**
+ * @brief object anim frame rate
+ */
+typedef enum {
+    GT_OBJ_FRAME_RATE_DEFAULT = 0,
+    GT_OBJ_FRAME_RATE_HIGH = GT_OBJ_FRAME_RATE_DEFAULT,
+    GT_OBJ_FRAME_RATE_MIDDLE,
+    GT_OBJ_FRAME_RATE_LOW,
+
+    _GT_OBJ_FRAME_RATE_MAX_COUNT,
+}gt_obj_frame_rate_et;
+#endif
 
 /**
  * @brief obj base struct
@@ -81,14 +105,23 @@ typedef enum {
 typedef struct gt_obj_s {
     struct gt_obj_s * parent;
     struct gt_obj_s ** child;
-    const gt_obj_class_st * class;
+    const gt_obj_class_st * classes;
 
+    /** user's custom events callback replace core events handler */
+    gt_obj_event_attr_st * replace_core_event_attr;
+    /** user's events */
     gt_obj_event_attr_st * event_attr;
     struct _gt_draw_ctx_s * draw_ctx;
     gt_obj_process_attr_st process_attr;
 
     gt_area_st area;                /* base area */
-	
+#if GT_USE_CUSTOM_TOUCH_EXPAND_SIZE
+    /**
+     * @brief Enabled custom touch expand size, such as:
+     *      widget size: 20x20,  expand size: (5, 10), touch size: 30x40.
+     */
+    gt_point_st touch_expand_size;
+#endif
 		const char* title;
 
     gt_id_t id;                     /* obj id, register by user, default: [-1] invalid id, normal begin from 0. */
@@ -97,18 +130,24 @@ typedef struct gt_obj_s {
     uint16_t cnt_child;
     gt_radius_t radius;
     uint8_t opa;            /* @ref gt_color.h */
+    uint8_t focus_w;        /* focus width */
+    uint8_t focus_gap;      /* focus gap */
     uint8_t reduce;
+#if GT_USE_WIDGET_LAYOUT
+    gt_obj_container_st container;
+#endif
 
     uint32_t state         : 2;     /* obj selected state @ref gt_state_et */
     uint32_t touch_parent  : 1;     /* touch event will be called to parent object */
-    uint32_t using         : 1;     /* screen was using or not, not the widgets object. 0:using [Can not be free memory], 1:free */
+    uint32_t using_sta     : 1;     /* screen was using or not, not the widgets object. 0:using [Can not be free memory], 1:free */
     uint32_t delate        : 1;     /* The status which be prepare to free the current object 0:no delate, 1:prepare to delate */
-    uint32_t focus         : 1;     /* obj focus state 0:no focus, 1:focus */
     uint32_t visible       : 1;     /* obj visible state, @gt_visible_et */
     uint32_t disabled      : 1;     /* obj disabled state, 0:enable, 1:disable */
-
-    uint32_t focus_dis     : 1;     /* obj focus enable , 0:enable, 1:disable*/
     uint32_t fixed         : 1;     /* obj fixed state, 0:unfixed, 1:fixed then search it parent's widget to scroll(Dependent on superclass properties) */
+
+    uint32_t focus         : 1;     /* obj focus state 0:no focus, 1:focus */
+    uint32_t focus_dis     : 1;     /* @ref gt_disabled_et obj focus enable , 0:enable, 1:disable*/
+    uint32_t focus_skip    : 1;     /** skip local widget directly to childs widget object */
     uint32_t scroll_dir    : 2;     /* @see gt_scroll_dir_et [default: GT_SCROLL_ALL] */
     uint32_t scroll_l_r    : 1;     /* Enabled when GT_SCROLL_HORIZONTAL or GT_SCROLL_ALL @see gt_scroll_dir_et */
     uint32_t scroll_u_d    : 1;     /* Enabled when GT_SCROLL_VERTICAL or GT_SCROLL_ALL @see gt_scroll_dir_et */
@@ -119,8 +158,7 @@ typedef struct gt_obj_s {
     uint32_t absorb_dir    : 1;     /* obj absorb direction(It only works when absorb is set to 1), 0: horizontal; 1: vertical */
     uint32_t overflow      : 1;     /* [Inheritable]obj overflow state, 0:un-overflow, 1:overflow (widget can out of screen area size) */
     uint32_t inside        : 1;     /* obj display only limited to parent area, 0:un-inside, 1:inside (widget is inside screen area size) */
-    uint32_t virtual       : 1;     /* obj virtual state, 0:un-virtual[default], 1:virtual (widget is virtual logic, not entities) */
-    uint32_t septal_line_y : 1;     /* draw obj vertical septal line state, 0:un-septal_line, 1:septal_line */
+    uint32_t virtuality    : 1;     /* obj virtual state, 0:un-virtual[default], 1:virtual (widget is virtual logic, not entities) */
 
     uint32_t mask_effect   : 1;     /* Mask effect in the state of object selection: 1: Enabled, 0[default]:Disabled */
     uint32_t trigger_mode  : 1;     /* state toggle trigger mode @ref gt_obj_trigger_mode_et, 0:[default] hold-on; 1: switch */
@@ -129,7 +167,12 @@ typedef struct gt_obj_s {
     uint32_t row_layout    : 1;     /* The child controls are arranged in a row layout */
     uint32_t grow_invert   : 1;     /* The child controls are arranged in a row layout, grow invert */
     uint32_t show_bg       : 1;     /* The object show background, 0: [default] hide; 1: show, bgcolor can be used */
-    uint32_t reserved      : 1;
+    uint32_t finger_unfollow : 1;   /* finger unfollow scroll effect, 0: [default] follow finger; 1: unfollow finger */
+    uint32_t ignore_throw  : 1;     /* ignore scroll throw animation, immediately stop throw effect. 0: [default] */
+    uint32_t swipe_dir     : 1;     /* Get swipe direction event, @see GT_EVENT_TYPE_SWIPE_UP, ... */
+#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
+    uint32_t frame_rate    : 3;     /* Set widget dynamic anim frame rate */
+#endif
 }gt_obj_st;
 
 
@@ -202,6 +245,49 @@ gt_id_t gt_obj_get_id(gt_obj_st * obj);
 bool gt_obj_is_child(gt_obj_st * obj, gt_obj_st * parent);
 
 /**
+ * @brief Get current object index from the parent object
+ *
+ * @param parent obj's parent object
+ * @param obj target object
+ * @return uint16_t 0xFFFF: failed; >= 0: found
+ */
+uint16_t gt_obj_get_child_index(gt_obj_st * parent, gt_obj_st * obj);
+
+/**
+ * @brief Search the child object by type
+ *
+ * @param parent
+ * @param type
+ * @return gt_obj_st* NULL: not found
+ */
+gt_obj_st * gt_obj_search_child_by_type(gt_obj_st * parent, gt_obj_type_et type);
+
+/**
+ * @brief Search the child object count by type in the parent object
+ *
+ * @param parent
+ * @param type
+ * @return uint16_t
+ */
+uint16_t gt_obj_search_childs_count_by_type(gt_obj_st * parent, gt_obj_type_et type);
+
+/**
+ * @brief object move to front of the parent object
+ *
+ * @param obj
+ * @return gt_res_t
+ */
+gt_res_t gt_obj_bring_to_front(gt_obj_st * obj);
+
+/**
+ * @brief Get the screen object by the object
+ *
+ * @param obj
+ * @return gt_obj_st*
+ */
+gt_obj_st * gt_obj_within_which_scr(gt_obj_st * obj);
+
+/**
  * @brief [SAFE] If you use the screen stack functionality,
  *      try to avoid using it to free screen objects directly
  *
@@ -237,8 +323,11 @@ void gt_obj_set_bgcolor(gt_obj_st * obj, gt_color_t color);
 
 gt_color_t gt_obj_get_bgcolor(gt_obj_st * obj);
 
+gt_size_t gt_obj_get_limit_right(gt_obj_st * obj);
 gt_size_t gt_obj_get_limit_bottom(gt_obj_st * obj);
 
+gt_point_st gt_obj_get_childs_max_size(gt_obj_st * parent);
+gt_size_t gt_obj_get_childs_max_width(gt_obj_st * parent);
 gt_size_t gt_obj_get_childs_max_height(gt_obj_st * parent);
 
 /**
@@ -258,6 +347,15 @@ void gt_obj_show_bg(gt_obj_st * obj, bool show);
  */
 bool gt_obj_is_show_bg(gt_obj_st * obj);
 
+#if GT_USE_WIDGET_DYNAMIC_FRAME_RATE
+/**
+ * @brief Set widget dynamic anim frame rate
+ *
+ * @param obj
+ * @param frame_rate @see gt_obj_frame_rate_et
+ */
+void gt_obj_set_frame_rate(gt_obj_st * obj, gt_obj_frame_rate_et frame_rate);
+#endif
 const char * my_get_obj_title(gt_obj_st * obj);
 void my_set_obj_title(gt_obj_st * obj,const char * str);
 

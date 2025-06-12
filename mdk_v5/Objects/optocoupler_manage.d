@@ -1,10 +1,10 @@
 .\objects\optocoupler_manage.o: APP\OptoCoupler_manage.c
 .\objects\optocoupler_manage.o: APP\OptoCoupler_manage.h
 .\objects\optocoupler_manage.o: .\BSP\at32f403a_407_board.h
-.\objects\optocoupler_manage.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdio.h
+.\objects\optocoupler_manage.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdio.h
 .\objects\optocoupler_manage.o: .\libraries\cmsis\cm4\device_support\at32f403a_407.h
 .\objects\optocoupler_manage.o: .\libraries\cmsis\cm4\core_support\core_cm4.h
-.\objects\optocoupler_manage.o: D:\tools\Keil\ARM\ARMCC\Bin\..\include\stdint.h
+.\objects\optocoupler_manage.o: D:\Keil_v5\ARM\ARMCC\Bin\..\include\stdint.h
 .\objects\optocoupler_manage.o: .\libraries\cmsis\cm4\core_support\cmsis_version.h
 .\objects\optocoupler_manage.o: .\libraries\cmsis\cm4\core_support\cmsis_compiler.h
 .\objects\optocoupler_manage.o: .\libraries\cmsis\cm4\core_support\cmsis_armcc.h

@@ -11,23 +11,15 @@
 
 /** BrandChoice */
 gt_obj_st * BrandChoice = NULL;
-static gt_obj_st * lab1 = NULL;
-static gt_obj_st * rect1 = NULL;
-static gt_obj_st * lab2 = NULL;
-static gt_obj_st * lab3 = NULL;
-static gt_obj_st * lab4 = NULL;
-static gt_obj_st * lab5 = NULL;
-static gt_obj_st * lab6 = NULL;
-static gt_obj_st * lab7 = NULL;
-static gt_obj_st * rect2 = NULL;
-static gt_obj_st * rect3 = NULL;
-static gt_obj_st * rect4 = NULL;
-static gt_obj_st * rect5 = NULL;
-static gt_obj_st * rect6 = NULL;
-static gt_obj_st * rect7 = NULL;
-static gt_obj_st * svg1 = NULL;
-static gt_obj_st * svg2 = NULL;
 static gt_obj_st * lab8 = NULL;
+static gt_obj_st * btn1 = NULL;
+static gt_obj_st * btn2 = NULL;
+static gt_obj_st * btn3 = NULL;
+static gt_obj_st * btn4 = NULL;
+static gt_obj_st * btn5 = NULL;
+static gt_obj_st * btn6 = NULL;
+static gt_obj_st * btn7 = NULL;
+static gt_obj_st * btn8 = NULL;
 
 
 static char buffer[30];
@@ -39,34 +31,51 @@ static void BrandShowpage(unsigned int Surplus)  //用来帮助显示最后一�
 	switch(Surplus)
 	{
 		case 1:
-			gt_obj_set_visible(lab3,GT_INVISIBLE);
-			gt_obj_set_visible(rect3,GT_INVISIBLE);
+		
+			gt_obj_set_visible(btn2,GT_INVISIBLE);
+
+			// gt_obj_set_visible(lab3,GT_INVISIBLE);
+			// gt_obj_set_visible(rect3,GT_INVISIBLE);
 		case 2:
-			gt_obj_set_visible(lab4,GT_INVISIBLE);
-			gt_obj_set_visible(rect4,GT_INVISIBLE);
+			gt_obj_set_visible(btn3,GT_INVISIBLE);
+
+			// gt_obj_set_visible(lab4,GT_INVISIBLE);
+			// gt_obj_set_visible(rect4,GT_INVISIBLE);
 		case 3:
-			gt_obj_set_visible(lab5,GT_INVISIBLE);
-			gt_obj_set_visible(rect5,GT_INVISIBLE);
+			gt_obj_set_visible(btn4,GT_INVISIBLE);
+
+			// gt_obj_set_visible(lab5,GT_INVISIBLE);
+			// gt_obj_set_visible(rect5,GT_INVISIBLE);
 		case 4:
-			gt_obj_set_visible(lab6,GT_INVISIBLE);
-			gt_obj_set_visible(rect6,GT_INVISIBLE);
+			gt_obj_set_visible(btn5,GT_INVISIBLE);
+
+			// gt_obj_set_visible(lab6,GT_INVISIBLE);
+			// gt_obj_set_visible(rect6,GT_INVISIBLE);
 		case 5:
-			gt_obj_set_visible(lab7,GT_INVISIBLE);
-			gt_obj_set_visible(rect7,GT_INVISIBLE);
+			gt_obj_set_visible(btn6,GT_INVISIBLE);
+
+			// gt_obj_set_visible(lab7,GT_INVISIBLE);
+			// gt_obj_set_visible(rect7,GT_INVISIBLE);
 			break;
 		case 0:
-			gt_obj_set_visible(lab7,GT_VISIBLE);
-			gt_obj_set_visible(lab6,GT_VISIBLE);
-			gt_obj_set_visible(lab5,GT_VISIBLE);
-			gt_obj_set_visible(lab4,GT_VISIBLE);
-			gt_obj_set_visible(lab3,GT_VISIBLE);
-			gt_obj_set_visible(lab2,GT_VISIBLE);
-			gt_obj_set_visible(rect2,GT_VISIBLE);  
-			gt_obj_set_visible(rect3,GT_VISIBLE);
-			gt_obj_set_visible(rect4,GT_VISIBLE);
-			gt_obj_set_visible(rect5,GT_VISIBLE);
-			gt_obj_set_visible(rect6,GT_VISIBLE);
-			gt_obj_set_visible(rect7,GT_VISIBLE);
+			gt_obj_set_visible(btn1,GT_VISIBLE);
+			gt_obj_set_visible(btn2,GT_VISIBLE);
+			gt_obj_set_visible(btn3,GT_VISIBLE);
+			gt_obj_set_visible(btn4,GT_VISIBLE);
+			gt_obj_set_visible(btn5,GT_VISIBLE);
+			gt_obj_set_visible(btn6,GT_VISIBLE);
+			// gt_obj_set_visible(lab7,GT_VISIBLE);
+			// gt_obj_set_visible(lab6,GT_VISIBLE);
+			// gt_obj_set_visible(lab5,GT_VISIBLE);
+			// gt_obj_set_visible(lab4,GT_VISIBLE);
+			// gt_obj_set_visible(lab3,GT_VISIBLE);
+			// gt_obj_set_visible(lab2,GT_VISIBLE);
+			// gt_obj_set_visible(rect2,GT_VISIBLE);  
+			// gt_obj_set_visible(rect3,GT_VISIBLE);
+			// gt_obj_set_visible(rect4,GT_VISIBLE);
+			// gt_obj_set_visible(rect5,GT_VISIBLE);
+			// gt_obj_set_visible(rect6,GT_VISIBLE);
+			// gt_obj_set_visible(rect7,GT_VISIBLE);
 			break;
 	}
 	
@@ -112,7 +121,7 @@ static void Choice(gt_event_st * e) {
 
 
 	strcpy(InfusionNow.tubename,getTheTubeNodeName(tempnode));
-	sprintf(buffer,"%s",InfusionNow.tubename);
+	snprintf(buffer,sizeof(buffer),"%s",InfusionNow.tubename);
 	not_first_start_write_history_info(EA_Set,Ev_Tube,buffer);
 	
 	gt_disp_stack_go_back(1);
@@ -135,17 +144,17 @@ static void BrandUp(gt_event_st* e){
 		sg_nowpage--;
 		BrandShowpage(0);
 	}
-	sprintf(buff,"%d/%d",sg_nowpage,sg_maxpage);
+	snprintf(buff,sizeof(buff),"%d/%d",sg_nowpage,sg_maxpage);
 	gt_label_set_text(lab8, buff);
 
 	fineInfusionNode_six_ById(sg_nowpage*6-6);
 	//更新内容
-	gt_label_set_text(lab2, tubename1);
-	gt_label_set_text(lab3, tubename2);
-	gt_label_set_text(lab4, tubename3);
-	gt_label_set_text(lab5, tubename4);
-	gt_label_set_text(lab6, tubename5);
-	gt_label_set_text(lab7, tubename6);
+	gt_btn_set_text(btn1, tubename1);
+	gt_btn_set_text(btn2, tubename2);
+	gt_btn_set_text(btn3, tubename3);
+	gt_btn_set_text(btn4, tubename4);
+	gt_btn_set_text(btn5, tubename5);
+	gt_btn_set_text(btn6, tubename6);
 
 }
 
@@ -171,17 +180,17 @@ static void BrandDown(gt_event_st* e){
 		sg_nowpage=1;
 		BrandShowpage(sg_surplus);
 	}
-	sprintf(buff,"%d/%d",sg_nowpage,sg_maxpage);
+	snprintf(buff,sizeof(buff),"%d/%d",sg_nowpage,sg_maxpage);
 	gt_label_set_text(lab8, buff);
 
 	fineInfusionNode_six_ById(sg_nowpage*6-6);
 	//更新内容
-	gt_label_set_text(lab2, tubename1);
-	gt_label_set_text(lab3, tubename2);
-	gt_label_set_text(lab4, tubename3);
-	gt_label_set_text(lab5, tubename4);
-	gt_label_set_text(lab6, tubename5);
-	gt_label_set_text(lab7, tubename6);
+	gt_btn_set_text(btn1, tubename1);
+	gt_btn_set_text(btn2, tubename2);
+	gt_btn_set_text(btn3, tubename3);
+	gt_btn_set_text(btn4, tubename4);
+	gt_btn_set_text(btn5, tubename5);
+	gt_btn_set_text(btn6, tubename6);
 	
 }
 
@@ -233,201 +242,207 @@ gt_obj_st * gt_init_BrandChoice(void)
 	BrandChoice =  gt_obj_create(NULL);
 	my_set_obj_title(BrandChoice,title[SystemSetting.langue][0]);
 	gt_screen_set_bgcolor(BrandChoice, gt_color_hex(0x000000));
+	lab8 = NULL;
+	btn1 = NULL;
+	btn2 = NULL;
+	btn3 = NULL;
+	btn4 = NULL;
+	btn5 = NULL;
+	btn6 = NULL;
+	btn7 = NULL;
+	btn8 = NULL;
 	 
 	#if 0
 	gt_obj_add_event_cb(BrandChoice,one_sec_time,MY_ONE_SECONDS_TIME,NULL);
 	#endif
 
 
-
-	/** lab2 */
-	lab2 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab2, 75, 65);
-	gt_obj_set_size(lab2, 135, 60);
-	gt_label_set_font_color(lab2, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab2, 24);
-	gt_label_set_font_family_cn(lab2, 20);
-	gt_label_set_font_family_en(lab2, 33);
-	gt_label_set_font_family_fl(lab2, 50);
-	gt_label_set_font_align(lab2, GT_ALIGN_CENTER_MID);
-	gt_label_set_text(lab2, tubename1);
-
-
-	/** lab3 */
-	lab3 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab3, 230, 65);
-	gt_obj_set_size(lab3, 135, 60);
-	gt_label_set_font_color(lab3, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab3, 24);
-	gt_label_set_font_family_cn(lab3, 20);
-	gt_label_set_font_family_en(lab3, 33);
-	gt_label_set_font_family_fl(lab3, 50);
-	gt_label_set_font_align(lab3, GT_ALIGN_CENTER_MID);
-	gt_label_set_text(lab3, tubename2);
+	/** btn1 */
+	btn1 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn1, 10, 61);
+	gt_obj_set_size(btn1, 226, 60);
+	gt_btn_set_font_color(btn1, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn1, 32);
+	gt_btn_set_font_family_cn(btn1, 12);
+	gt_btn_set_font_family_en(btn1, 43);
+	gt_btn_set_font_family_fl(btn1, 54);
+	gt_btn_set_font_align(btn1, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn1, tubename1);
+	gt_btn_set_color_background(btn1, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn1, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn1,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn1, 4);
+	gt_btn_set_border_width(btn1,2);
+	gt_obj_add_event_cb(btn1, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "1");
+	//gt_obj_add_event_cb(btn1, EnterSpeedMode, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
-	/** lab4 */
-	lab4 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab4, 75, 145);
-	gt_obj_set_size(lab4, 135, 60);
-	gt_label_set_font_color(lab4, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab4, 24);
-	gt_label_set_font_family_cn(lab4, 20);
-	gt_label_set_font_family_en(lab4, 33);
-	gt_label_set_font_family_fl(lab4, 50);
-	gt_label_set_font_align(lab4, GT_ALIGN_CENTER_MID);
-	gt_label_set_text(lab4, tubename3);
+	/** btn2 */
+	btn2 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn2, 240, 61);
+	gt_obj_set_size(btn2, 226, 60);
+	gt_btn_set_font_color(btn2, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn2, 32);
+	gt_btn_set_font_family_cn(btn2, 12);
+	gt_btn_set_font_family_en(btn2, 43);
+	gt_btn_set_font_family_fl(btn2, 54);
+	gt_btn_set_font_align(btn2, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn2,tubename2);
+	gt_btn_set_color_background(btn2, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn2, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn2,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn2, 4);
+	gt_btn_set_border_width(btn2,2);
+	gt_obj_add_event_cb(btn2, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "2");
+	//gt_obj_add_event_cb(btn2, EnterTimeMode, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
-	/** lab5 */
-	lab5 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab5, 230, 145);
-	gt_obj_set_size(lab5, 135, 60);
-	gt_label_set_font_color(lab5, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab5, 24);
-	gt_label_set_font_family_cn(lab5, 20);
-	gt_label_set_font_family_en(lab5, 33);
-	gt_label_set_font_family_fl(lab5, 50);
-	gt_label_set_font_align(lab5, GT_ALIGN_CENTER_MID);
-	gt_label_set_text(lab5, tubename4);
+	/** btn3 */
+	btn3 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn3, 10, 125);
+	gt_obj_set_size(btn3, 226, 60);
+	gt_btn_set_font_color(btn3, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn3, 32);
+	gt_btn_set_font_family_cn(btn3, 12);
+	gt_btn_set_font_family_en(btn3, 43);
+	gt_btn_set_font_family_fl(btn3, 54);
+	gt_btn_set_font_align(btn3, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn3, tubename3);
+	gt_btn_set_color_background(btn3, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn3, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn3,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn3, 4);
+	gt_btn_set_border_width(btn3,2);
+	gt_obj_add_event_cb(btn3, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "3");
+	//gt_obj_add_event_cb(btn3, EnterBWMode, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
-	/** lab6 */
-	lab6 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab6, 75, 225);
-	gt_obj_set_size(lab6, 135, 60);
-	gt_label_set_font_color(lab6, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab6, 24);
-	gt_label_set_font_family_cn(lab6, 20);
-	gt_label_set_font_family_en(lab6, 33);
-	gt_label_set_font_family_fl(lab6, 50);
-	gt_label_set_font_align(lab6, GT_ALIGN_CENTER_MID);
-	gt_label_set_text(lab6, tubename5);
+	/** btn4 */
+	btn4 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn4, 240, 125);
+	gt_obj_set_size(btn4, 226, 60);
+	gt_btn_set_font_color(btn4, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn4, 32);
+	gt_btn_set_font_family_cn(btn4, 12);
+	gt_btn_set_font_family_en(btn4, 43);
+	gt_btn_set_font_family_fl(btn4, 54);
+	gt_btn_set_font_align(btn4, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn4, tubename4);
+	gt_btn_set_color_background(btn4, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn4, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn4,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn4, 4);
+	gt_btn_set_border_width(btn4,2);
+	gt_obj_add_event_cb(btn4, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "5");
+	//gt_obj_add_event_cb(btn4, EnterSquenceMode, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
-	/** lab7 */
-	lab7 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab7, 230, 225);
-	gt_obj_set_size(lab7, 135, 60);
-	gt_label_set_font_color(lab7, gt_color_hex(0xffffff));
-	gt_label_set_font_size(lab7, 24);
-	gt_label_set_font_family_cn(lab7, 20);
-	gt_label_set_font_family_en(lab7, 33);
-	gt_label_set_font_family_fl(lab7, 50);
-	gt_label_set_font_align(lab7, GT_ALIGN_CENTER_MID);
-	gt_label_set_text(lab7, tubename6);
+	/** btn5 */
+	btn5 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn5, 10, 189);
+	gt_obj_set_size(btn5, 226, 60);
+	gt_btn_set_font_color(btn5, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn5, 32);
+	gt_btn_set_font_family_cn(btn5, 12);
+	gt_btn_set_font_family_en(btn5, 43);
+	gt_btn_set_font_family_fl(btn5, 54);
+	gt_btn_set_font_align(btn5, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn5, tubename5);
+	gt_btn_set_color_background(btn5, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn5, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn5,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn5, 4);
+	gt_btn_set_border_width(btn5,2);
+	gt_obj_add_event_cb(btn5, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "5");
+	//gt_obj_add_event_cb(btn5, EnterDripMode, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 
-	/** rect2 */
-	rect2 = gt_rect_create(BrandChoice);
-	gt_obj_set_pos(rect2, 75, 65);
-	gt_obj_set_size(rect2, 135, 60);
-	gt_obj_set_opa(rect2, GT_OPA_50);
-	gt_rect_set_radius(rect2, 0);
-	gt_rect_set_bg_color(rect2, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect2, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect2, 1);
-	gt_rect_set_border(rect2, 4);
-	gt_obj_add_event_cb(rect2, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "1");
+	/** btn6 */
+	btn6 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn6, 240, 189);
+	gt_obj_set_size(btn6, 226, 60);
+	gt_btn_set_font_color(btn6, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn6, 32);
+	gt_btn_set_font_family_cn(btn6, 12);
+	gt_btn_set_font_family_en(btn6, 43);
+	gt_btn_set_font_family_fl(btn6, 54);
+	gt_btn_set_font_align(btn6, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn6, tubename6);
+	gt_btn_set_color_background(btn6, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn6, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn6,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn6, 4);
+	gt_btn_set_border_width(btn6,2);
+	gt_obj_add_event_cb(btn6, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "6");
+	//gt_obj_add_event_cb(btn6, EnterDrugLibrary, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
-
-
-	/** rect3 */
-	rect3 = gt_rect_create(BrandChoice);
-	gt_obj_set_pos(rect3, 230, 65);
-	gt_obj_set_size(rect3, 135, 60);
-	gt_obj_set_opa(rect3, GT_OPA_50);
-	gt_rect_set_radius(rect3, 0);
-	gt_rect_set_bg_color(rect3, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect3, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect3, 1);
-	gt_rect_set_border(rect3, 4);
-	gt_obj_add_event_cb(rect3, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "2");
-
-
-
-	/** rect4 */
-	rect4 = gt_rect_create(BrandChoice);
-	gt_obj_set_pos(rect4, 75, 145);
-	gt_obj_set_size(rect4, 135, 60);
-	gt_obj_set_opa(rect4, GT_OPA_50);
-	gt_rect_set_radius(rect4, 0);
-	gt_rect_set_bg_color(rect4, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect4, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect4, 1);
-	gt_rect_set_border(rect4, 4);
-	gt_obj_add_event_cb(rect4, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "3");
-
-
-
-	/** rect5 */
-	rect5 = gt_rect_create(BrandChoice);
-	gt_obj_set_pos(rect5, 230, 145);
-	gt_obj_set_size(rect5, 135, 60);
-	gt_obj_set_opa(rect5, GT_OPA_50);
-	gt_rect_set_radius(rect5, 0);
-	gt_rect_set_bg_color(rect5, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect5, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect5, 1);
-	gt_rect_set_border(rect5, 4);
-	gt_obj_add_event_cb(rect5, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "4");
-
-
-
-	/** rect6 */
-	rect6 = gt_rect_create(BrandChoice);
-	gt_obj_set_pos(rect6, 75, 225);
-	gt_obj_set_size(rect6, 135, 60);
-	gt_obj_set_opa(rect6, GT_OPA_50);
-	gt_rect_set_radius(rect6, 0);
-	gt_rect_set_bg_color(rect6, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect6, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect6, 1);
-	gt_rect_set_border(rect6, 4);
-	gt_obj_add_event_cb(rect6, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "5");
-
-
-
-	/** rect7 */
-	rect7 = gt_rect_create(BrandChoice);
-	gt_obj_set_pos(rect7, 230, 225);
-	gt_obj_set_size(rect7, 135, 60);
-	gt_obj_set_opa(rect7, GT_OPA_50);
-	gt_rect_set_radius(rect7, 0);
-	gt_rect_set_bg_color(rect7, gt_color_hex(0xffffff));
-	gt_rect_set_color_border(rect7, gt_color_hex(0x778899));
-	gt_rect_set_fill(rect7, 1);
-	gt_rect_set_border(rect7, 4);
-	gt_obj_add_event_cb(rect7, Choice, GT_EVENT_TYPE_INPUT_RELEASED, "6");
-
-
+	#if 0
 
 	/** svg1 */
 	svg1 = gt_img_create(BrandChoice);
-	gt_obj_set_pos(svg1, 405, 230);
-	gt_obj_set_size(svg1, 50, 50);
-	gt_img_set_src(svg1, "f:img_65x65_arrow_circle_down_2_16.png");
+	gt_obj_set_pos(svg1, 360, 255);
+	gt_obj_set_size(svg1, 65, 65);
+	gt_img_set_src(svg1, "f:img_down_65x65.png");
 	gt_obj_add_event_cb(svg1, BrandDown, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
 	/** svg2 */
 	svg2 = gt_img_create(BrandChoice);
-	gt_obj_set_pos(svg2, 405, 70);
-	gt_obj_set_size(svg2, 50, 50);
-	gt_img_set_src(svg2, "f:img_65x65_arrow_circle_up_2_15.png");
-	gt_obj_add_event_cb(svg1, BrandUp, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	gt_obj_set_pos(svg2, 140, 255);
+	gt_obj_set_size(svg2, 65, 65);
+	gt_img_set_src(svg2, "f:img_up_65x65.png");
+	gt_obj_add_event_cb(svg2, BrandUp, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
+	#else
+
+	/** btn7 */
+	btn7 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn7, 140, 255);
+	gt_obj_set_size(btn7, 65, 65);
+	gt_btn_set_font_color(btn7, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn7, 32);
+	gt_btn_set_font_family_cn(btn7, 12);
+	gt_btn_set_font_family_en(btn7, 43);
+	gt_btn_set_font_family_fl(btn7, 54);
+	gt_btn_set_font_align(btn7, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn7, "↑");
+	gt_btn_set_color_background(btn7, gt_color_hex(0x000000));
+	gt_btn_set_color_pressed(btn7, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn7,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn7, 45);
+	gt_btn_set_border_width(btn7,4);
+	gt_obj_add_event_cb(btn7, BrandUp, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+
+	/** btn8 */
+	btn8 = gt_btn_create(BrandChoice);
+	gt_obj_set_pos(btn8, 360, 255);
+	gt_obj_set_size(btn8, 65, 65);
+	gt_btn_set_font_color(btn8, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn8, 32);
+	gt_btn_set_font_family_cn(btn8, 12);
+	gt_btn_set_font_family_en(btn8, 43);
+	gt_btn_set_font_family_fl(btn8, 54);
+	gt_btn_set_font_align(btn8, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn8, "↓");
+	gt_btn_set_color_background(btn8, gt_color_hex(0x000000));
+	gt_btn_set_color_pressed(btn8, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn8,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn8, 45);
+	gt_btn_set_border_width(btn8,4);
+	gt_obj_add_event_cb(btn8, BrandDown, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
+	
+	#endif
 
 	/** lab8 */
 	lab8 = gt_label_create(BrandChoice);
-	gt_obj_set_pos(lab8, 394, 158);
-	gt_obj_set_size(lab8, 80, 36);
+	gt_obj_set_pos(lab8, 250, 270);
+	gt_obj_set_size(lab8, 76, 24);
 	gt_label_set_font_color(lab8, gt_color_hex(0xffffff));
 	gt_label_set_font_size(lab8, 24);
-	gt_label_set_font_family_en(lab8, 33);
-	gt_label_set_font_family_cn(lab8, 20);
-	gt_label_set_font_family_fl(lab8, 50);
+	gt_label_set_font_family_en(lab8, 41);
+	gt_label_set_font_family_cn(lab8, 11);
+	gt_label_set_font_family_fl(lab8, 53);
 	gt_label_set_font_align(lab8, GT_ALIGN_CENTER_MID);
-	sprintf(buffer,"1/%d",sg_maxpage);
+	snprintf(buffer,sizeof(buffer),"1/%d",sg_maxpage);
 	gt_label_set_text(lab8, buffer);
 
 	if(sg_maxpage == 1)

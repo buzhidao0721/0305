@@ -51,6 +51,8 @@ typedef struct _gt_input_s
     uint8_t font_align;     //@ref gt_align_et
     uint8_t space_x;
     uint8_t space_y;
+
+    uint8_t hide_value : 1;     /** [default: 0] show all the chars; 1: hide by "*" */
 }_gt_input_st;
 
 
@@ -58,6 +60,8 @@ typedef struct _gt_input_s
 static void _init_cb(gt_obj_st * obj);
 static void _deinit_cb(gt_obj_st * obj);
 static void _event_cb(struct gt_obj_s * obj, gt_event_st * e);
+
+extern _Bool enterkey;
 
 const gt_obj_class_st gt_input_class = {
     ._init_cb      = _init_cb,
@@ -126,14 +130,21 @@ static inline void _gt_input_init_widget(gt_obj_st * input) {
     /* draw font */
     gt_font_st font;
     gt_color_t color_font = {0};
+    char * star_str = NULL;
     if( !style->value ){
         font.utf8 = style->placeholder;
         font.len = strlen(style->placeholder);
         color_font = gt_color_hex(0x808080);
-    }
-    // if input value is not null
-    else{
-        font.utf8 = style->value;
+    } else {
+        // if input value is not null
+        if (style->value && enterkey == true) {
+            star_str = gt_mem_malloc(strlen(style->value) + 1);
+            gt_memset(star_str, '*', strlen(style->value));
+            star_str[strlen(style->value)] = '\0';
+            font.utf8 = star_str;
+        } else {
+            font.utf8 = style->value;
+        }
         font.len = style->pos_cursor;
         color_font = style->font_color;
 
@@ -269,10 +280,10 @@ static void _deinit_cb(gt_obj_st * obj) {
  * @param e event
  */
 static void _event_cb(struct gt_obj_s * obj, gt_event_st * e) {
-    gt_event_type_et code = gt_event_get_code(e);
+    gt_event_type_et code_val = gt_event_get_code(e);
     uint32_t key = gt_indev_get_key();
 
-    switch(code) {
+    switch(code_val) {
         case GT_EVENT_TYPE_DRAW_START:
             GT_LOGV(GT_LOG_TAG_GUI, "start draw");
             gt_disp_invalid_area(obj);
@@ -396,6 +407,25 @@ char * gt_input_get_value(gt_obj_st * input)
     return style->value;
 }
 
+void gt_input_hide_value(gt_obj_st * input, bool hide)
+{
+    if (false == gt_obj_is_type(input, OBJ_TYPE)) {
+        return;
+    }
+    _gt_input_st * style = (_gt_input_st * )input;
+    style->hide_value = hide ? 1 : 0;
+    gt_event_send(input, GT_EVENT_TYPE_DRAW_START, NULL);
+}
+
+bool gt_input_is_hide_value(gt_obj_st * input)
+{
+    if (false == gt_obj_is_type(input, OBJ_TYPE)) {
+        return false;
+    }
+    _gt_input_st * style = (_gt_input_st * )input;
+    return style->hide_value;
+}
+
 /**
  * @brief append value to input obj value
  *
@@ -404,10 +434,27 @@ char * gt_input_get_value(gt_obj_st * input)
  */
 void gt_input_append_value(gt_obj_st * input, char * value)
 {
+
+
+    const char *new_char = (const char *)value; // 获取输入字符
+    _gt_input_st *style = (_gt_input_st *)input; // 直接访问 input1 结构体
+    const char *current_text = style->value; // 获取当前输入框文本
+
+    // 1. 不能以 "." 开头
+    if (current_text[0] == '\0' && new_char[0] == '.') {
+        return;
+    }
+
+    // 2. 只能有一个 "."
+    if (strchr(current_text, '.') && new_char[0] == '.') {
+        return;
+    }
+
+
+
     if (false == gt_obj_is_type(input, OBJ_TYPE)) {
         return ;
     }
-    _gt_input_st * style = (_gt_input_st * )input;
     uint16_t len = value == NULL ? 0 : strlen(value);
     if (!style->value) {
         style->value = gt_mem_malloc(len + 1);

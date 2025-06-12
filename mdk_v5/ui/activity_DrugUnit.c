@@ -3,16 +3,11 @@
 
 /** DrugUnit */
 gt_obj_st * DrugUnit = NULL;
-static gt_obj_st * lab1 = NULL;
-static gt_obj_st * rect1 = NULL;
 static gt_obj_st * img1 = NULL;
-static gt_obj_st * btn1 = NULL;
-static gt_obj_st * group1 = NULL;
-static gt_obj_st * radio4 = NULL;
-static gt_obj_st * radio1 = NULL;
-static gt_obj_st * radio2 = NULL;
-static gt_obj_st * radio3 = NULL;
-
+static gt_obj_st * btn2 = NULL;
+static gt_obj_st * btn3 = NULL;
+static gt_obj_st * btn4 = NULL;
+static gt_obj_st * btn5 = NULL;
 
 
 static const char title[5][1][50]={
@@ -25,7 +20,7 @@ static const char title[5][1][50]={
 	"藥量單位",
 
 	"Unidade de dose"
-		
+
 };
 
 
@@ -35,30 +30,14 @@ static void back(gt_event_st * e) {
 
 static void Confirm(gt_event_st * e) {
 
-	gt_obj_st * temp = gt_group_get_active_obj(group1,GT_TYPE_RADIO);   //获取组里哪个被选中了
-
-	if(temp == radio1)
-	{
-		WeightMode.Med_Uint = M_ug;
-	}
-	else if(temp == radio2)
-	{
-		WeightMode.Med_Uint = M_g;
-	}
-	else if(temp == radio3)
-	{
-		WeightMode.Med_Uint = M_ng;
-	}
-	else if(temp == radio4)
-	{
-		WeightMode.Med_Uint = M_mg;
-	}
-	else
-	{
-		;
-	}
-
+	char buffer[30];
+	WeightMode.Med_Uint = atoi(e->user_data);
+	WriteWeightModeMessageToFlash();
+	snprintf(buffer,sizeof(buffer),"%d",WeightMode.Med_Uint);
+	not_first_start_write_history_info(EA_Amend,Ev_SetMedicineUint,buffer);
+	UpdateWeightModeTheDisplay(CHANGE_MedicineUNIT);
 	gt_disp_stack_go_back(1);
+
 }
 
 gt_obj_st * gt_init_DrugUnit(void)
@@ -66,99 +45,91 @@ gt_obj_st * gt_init_DrugUnit(void)
 	DrugUnit =  gt_obj_create(NULL);
 	my_set_obj_title(DrugUnit,title[SystemSetting.langue][0]);
 	gt_screen_set_bgcolor(DrugUnit, gt_color_hex(0x000000));
-	 
+	img1 = NULL;
+	btn2 = NULL;
+	btn3 = NULL;
+	btn4 = NULL;
+	btn5 = NULL;
+
 	/** img1 */
 	img1 = gt_img_create(DrugUnit);
-	gt_obj_set_pos(img1, 0, 260);
-	gt_obj_set_size(img1, 60, 60);
-	gt_img_set_src(img1, "f:img_75x65_12_enter_left.png");
+	gt_obj_set_pos(img1, 0, 250);
+	gt_obj_set_size(img1, 60, 70);
+	gt_img_set_src(img1, "f:img_back_80x70.png");
 	gt_obj_add_event_cb(img1, back, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
-	/** btn1 */
-	btn1 = gt_btn_create(DrugUnit);
-	gt_obj_set_pos(btn1, 383, 278);
-	gt_obj_set_size(btn1, 97, 42);
-	gt_btn_set_font_color(btn1, gt_color_hex(0x000000));
-	gt_btn_set_font_size(btn1, 16);
-	gt_btn_set_font_align(btn1, GT_ALIGN_CENTER_MID);
-	gt_btn_set_text(btn1, "OK");
-	gt_btn_set_color_background(btn1, gt_color_hex(0xc0c0c0));
-	gt_btn_set_color_pressed(btn1, gt_color_hex(0x00a8ff));
-	gt_btn_set_radius(btn1, 4);
-	gt_obj_add_event_cb(btn1, Confirm, GT_EVENT_TYPE_INPUT_RELEASED, NULL);
 
+	/** btn2 */
+	btn2 = gt_btn_create(DrugUnit);
+	gt_obj_set_pos(btn2, 10, 61);
+	gt_obj_set_size(btn2, 226, 60);
+	gt_btn_set_font_color(btn2, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn2, 32);
+	gt_btn_set_font_family_cn(btn2, 12);
+	gt_btn_set_font_family_en(btn2, 43);
+	gt_btn_set_font_family_fl(btn2, 54);
+	gt_btn_set_font_align(btn2, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn2, "ug");
+	gt_btn_set_color_background(btn2, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn2, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn2,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn2, 4);
+	gt_btn_set_border_width(btn2,2);
+	gt_obj_add_event_cb(btn2, Confirm, GT_EVENT_TYPE_INPUT_RELEASED, "0");
 
-	/** group1 */
-	group1 = gt_group_create(DrugUnit);
-	gt_obj_set_pos(group1, 201, 251);
-	gt_obj_set_size(group1, 2, 2);
+	/** btn3 */
+	btn3 = gt_btn_create(DrugUnit);
+	gt_obj_set_pos(btn3, 240, 61);
+	gt_obj_set_size(btn3, 226, 60);
+	gt_btn_set_font_color(btn3, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn3, 32);
+	gt_btn_set_font_family_cn(btn3, 12);
+	gt_btn_set_font_family_en(btn3, 43);
+	gt_btn_set_font_family_fl(btn3, 54);
+	gt_btn_set_font_align(btn3, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn3, "mg");
+	gt_btn_set_color_background(btn3, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn3, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn3,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn3, 4);
+	gt_btn_set_border_width(btn3,2);
+	gt_obj_add_event_cb(btn3, Confirm, GT_EVENT_TYPE_INPUT_RELEASED, "1");
 
+	/** btn4 */
+	btn4 = gt_btn_create(DrugUnit);
+	gt_obj_set_pos(btn4, 10, 125);
+	gt_obj_set_size(btn4, 226, 60);
+	gt_btn_set_font_color(btn4, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn4, 32);
+	gt_btn_set_font_family_cn(btn4, 12);
+	gt_btn_set_font_family_en(btn4, 43);
+	gt_btn_set_font_family_fl(btn4, 54);
+	gt_btn_set_font_align(btn4, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn4, "g");
+	gt_btn_set_color_background(btn4, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn4, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn4,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn4, 4);
+	gt_btn_set_border_width(btn4,2);
+	gt_obj_add_event_cb(btn4, Confirm, GT_EVENT_TYPE_INPUT_RELEASED, "2");
 
-	/** radio4 */
-	radio4 = gt_radio_create(group1);
-	gt_obj_set_pos(radio4, 290, 100);
-	gt_obj_set_size(radio4, 118, 46);
-	gt_radio_set_font_color(radio4, gt_color_hex(0xffffff));
-	gt_radio_set_font_size(radio4, 24);
-	gt_radio_set_font_family_en(radio4, 33);
-	gt_radio_set_text(radio4, "mg");
-	gt_radio_set_font_point_offset(radio4, 10, 0);
-
-
-	/** radio1 */
-	radio1 = gt_radio_create(group1);
-	gt_obj_set_pos(radio1, 140, 100);
-	gt_obj_set_size(radio1, 118, 46);
-	gt_radio_set_font_color(radio1, gt_color_hex(0xffffff));
-	gt_radio_set_font_size(radio1, 24);
-	gt_radio_set_font_family_en(radio1, 33);
-	gt_radio_set_text(radio1, "ug");
-	gt_radio_set_font_point_offset(radio1, 10, 0);
-
-
-	/** radio2 */
-	radio2 = gt_radio_create(group1);
-	gt_obj_set_pos(radio2, 140, 180);
-	gt_obj_set_size(radio2, 118, 46);
-	gt_radio_set_font_color(radio2, gt_color_hex(0xffffff));
-	gt_radio_set_font_size(radio2, 24);
-	gt_radio_set_font_family_en(radio2, 33);
-	gt_radio_set_text(radio2, "g");
-	gt_radio_set_font_point_offset(radio2, 10, 0);
-
-
-	/** radio3 */
-	radio3 = gt_radio_create(group1);
-	gt_obj_set_pos(radio3, 290, 180);
-	gt_obj_set_size(radio3, 118, 46);
-	gt_radio_set_font_color(radio3, gt_color_hex(0xffffff));
-	gt_radio_set_font_size(radio3, 24);
-	gt_radio_set_font_family_en(radio3, 33);
-	gt_radio_set_text(radio3, "ng");
-	gt_radio_set_font_point_offset(radio3, 10, 0);
-
-
-	if(WeightMode.Med_Uint == M_ug)
-	{
-		gt_radio_set_selected(radio1);
-	}
-	else if(WeightMode.Med_Uint == M_mg)
-	{
-		gt_radio_set_selected(radio4);
-	}
-	else if(WeightMode.Med_Uint == M_g)
-	{
-		gt_radio_set_selected(radio2);
-	}
-	else if(WeightMode.Med_Uint == M_ng)
-	{
-		gt_radio_set_selected(radio3);
-	}
-	else
-	{
-		;
-	}	
-	
+	/** btn5 */
+	btn5 = gt_btn_create(DrugUnit);
+	gt_obj_set_pos(btn5, 240, 125);
+	gt_obj_set_size(btn5, 226, 60);
+	gt_btn_set_font_color(btn5, gt_color_hex(0xffffff));
+	gt_btn_set_font_size(btn5, 32);
+	gt_btn_set_font_family_cn(btn5, 12);
+	gt_btn_set_font_family_en(btn5, 43);
+	gt_btn_set_font_family_fl(btn5, 54);
+	gt_btn_set_font_align(btn5, GT_ALIGN_CENTER_MID);
+	gt_btn_set_text(btn5, "ng");
+	gt_btn_set_color_background(btn5, gt_color_hex(0x323334));
+	gt_btn_set_color_pressed(btn5, gt_color_hex(0x00a8ff));
+	gt_btn_set_color_border(btn5,gt_color_hex(0xffffff));
+	gt_btn_set_radius(btn5, 4);
+	gt_btn_set_border_width(btn5,2);
+	gt_obj_add_event_cb(btn5, Confirm, GT_EVENT_TYPE_INPUT_RELEASED, "3");
 
 	return DrugUnit;
 }

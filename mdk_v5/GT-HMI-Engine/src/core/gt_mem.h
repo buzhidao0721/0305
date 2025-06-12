@@ -22,10 +22,32 @@ extern "C" {
 
 /* define ---------------------------------------------------------------*/
 
-
+#ifdef GT_ARCH_64
+    #define MEM_UNIT        uint64_t
+    #define ALIGN_MASK      0x07
+#else
+    #define MEM_UNIT        uint32_t
+    #define ALIGN_MASK      0x03
+#endif
 
 /* typedef --------------------------------------------------------------*/
+/**
+ * @brief
+ *
+ * @param start Get the start address of the memory pool
+ * @param end Get the end address of the memory pool
+ * @param current Get the current address of the memory pool
+ * @param used Get the used memory of the memory pool
+ * @param blocks Get the using blocks of the memory pool
+ */
+typedef struct gt_mem_info_s {
+    MEM_UNIT start;
+    MEM_UNIT end;
+    MEM_UNIT current;
 
+    MEM_UNIT used;          /** current used memory when enabled @ref USE_MEM_REAL_USED_REMARK */
+    MEM_UNIT blocks;        /** current using block count when enabled @ref USE_MEM_REAL_USED_REMARK */
+}gt_mem_info_st;
 
 
 /* macros ---------------------------------------------------------------*/
@@ -67,7 +89,7 @@ void * _mem_realloc(void * ptr, size_t size, char const * file_name, char const 
  */
 void _mem_free(void * ptr, char const * file_name, char const * func_name, size_t line);
 
-#ifdef _GT_PORT_SIMULATOR_ENVS
+#if defined(_GT_PORT_SIMULATOR_ENVS) || 1
 void gt_mem_print_info(void);
 #endif
 

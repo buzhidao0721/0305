@@ -628,7 +628,7 @@ static bool _gt_get_radius_mask_buf(gt_opa_t* mask_line, gt_size_t x, gt_size_t 
         tmp_y = y - (p->area.h - p->radius);
     }
     gt_opa_t tmp_opa;
-    gt_opa_t* aa_opa = _gt_get_next_line(p, tmp_y, &aa_len, &x_start);
+    gt_opa_t* aa_opa = _gt_get_next_line(p, tmp_y, (uint16_t * )&aa_len, (uint16_t * )&x_start);
     gt_size_t pos_x_right = k + p->area.w - p->radius + x_start;
     gt_size_t pos_x_left = k + p->radius - x_start - 1;
     gt_size_t i;
@@ -729,7 +729,7 @@ static _gt_draw_font_res_st _draw_text_convertor_split(
     uint8_t * font_buf = NULL;
     text = (uint16_t * )gt_mem_malloc(fonts->len * sizeof(uint16_t));
     if (NULL == text) {
-        GT_LOGE(GT_LOG_TAG_GUI, "buf malloc failed, size: %d", fonts->len * sizeof(uint16_t));
+        GT_LOGE(GT_LOG_TAG_GUI, "buf malloc failed, size: %lu", fonts->len * sizeof(uint16_t));
         goto _ret_handle;
     }
     gt_font_st tmp_font = {
@@ -1122,7 +1122,7 @@ static gt_size_t _get_align_start_y(const gt_attr_font_st * dsc, const gt_area_s
                 idx += 1;
                 goto _compute_line;
             }
-            tmp_font->utf8 = &txt[idx];
+            tmp_font->utf8 = (char * )&txt[idx];
             tmp_font->len = txt_len - idx;
             idx_step = gt_font_split(tmp_font, disp_w, coords->w, dsc->space_x, &ret_w, &lan, &lan_len);
 
@@ -1234,7 +1234,7 @@ static _gt_draw_font_res_st draw_text_multiple_line(_gt_draw_ctx_st * draw_ctx, 
     gt_bidi_st * bidi = (gt_bidi_st * )gt_mem_malloc(bidi_max * sizeof(gt_bidi_st));
     _gt_font_dot_ret_st dot_ret = {0};
     if (NULL == bidi) {
-        GT_LOGE(GT_LOG_TAG_GUI, "bidi malloc is failed!!! size = %d", bidi_max * sizeof(gt_bidi_st));
+        GT_LOGE(GT_LOG_TAG_GUI, "bidi malloc is failed!!! size = %lu", bidi_max * sizeof(gt_bidi_st));
         goto _ret_handler;
     }
     // align vertical
@@ -1261,7 +1261,7 @@ static _gt_draw_font_res_st draw_text_multiple_line(_gt_draw_ctx_st * draw_ctx, 
             ++idx;
             goto _disp_font;
         }
-        tmp_font.utf8 = &txt[idx];
+        tmp_font.utf8 = (char * )&txt[idx];
         tmp_font.len = txt_len - idx;
         idx_step = gt_font_split(&tmp_font, disp_w, coords->w, dsc->space_x, &ret_w, &lan, &lan_len);
 
@@ -1282,7 +1282,7 @@ static _gt_draw_font_res_st draw_text_multiple_line(_gt_draw_ctx_st * draw_ctx, 
                     ++bidi_max;
                     bidi = (gt_bidi_st * )gt_mem_realloc(bidi, bidi_max * sizeof(gt_bidi_st));
                     if (NULL == bidi) {
-                        GT_LOGE(GT_LOG_TAG_GUI, "bidi realloc is failed!!! size = %d", bidi_max * sizeof(gt_bidi_st));
+                        GT_LOGE(GT_LOG_TAG_GUI, "bidi realloc is failed!!! size = %lu", bidi_max * sizeof(gt_bidi_st));
                         goto _ret_handler;
                     }
                 }
@@ -1305,7 +1305,7 @@ static _gt_draw_font_res_st draw_text_multiple_line(_gt_draw_ctx_st * draw_ctx, 
                 ++bidi_max;
                 bidi = (gt_bidi_st * )gt_mem_realloc(bidi, bidi_max * sizeof(gt_bidi_st));
                 if (NULL == bidi) {
-                    GT_LOGE(GT_LOG_TAG_GUI, "bidi realloc is failed!!! size = %d", bidi_max * sizeof(gt_bidi_st));
+                    GT_LOGE(GT_LOG_TAG_GUI, "bidi realloc is failed!!! size = %lu", bidi_max * sizeof(gt_bidi_st));
                     goto _ret_handler;
                 }
             }
@@ -1526,7 +1526,7 @@ static _omit_info_st _omit_get_font_width(gt_font_st * tmp_font) {
     _omit_info_st ret = {0};
 
     tmp_font->utf8 = (char * )&_utf8_dots[0];
-    tmp_font->len = gt_font_one_char_code_len_get((char * )&_utf8_dots[0], &uni_or_gbk, tmp_font->info.encoding);
+    tmp_font->len = gt_font_one_char_code_len_get((uint8_t * )&_utf8_dots[0], &uni_or_gbk, tmp_font->info.encoding);
     ret.width = gt_font_get_one_word_width(uni_or_gbk, tmp_font) * 3;
     if (ret.width) {
         if (ret.width < tmp_font->info.size) {
@@ -1538,7 +1538,7 @@ static _omit_info_st _omit_get_font_width(gt_font_st * tmp_font) {
     }
 
     tmp_font->utf8 = (char * )&_utf8_full_stops[0];
-    tmp_font->len = gt_font_one_char_code_len_get((char * )&_utf8_full_stops[0], &uni_or_gbk, tmp_font->info.encoding);
+    tmp_font->len = gt_font_one_char_code_len_get((uint8_t * )&_utf8_full_stops[0], &uni_or_gbk, tmp_font->info.encoding);
     ret.width = gt_font_get_one_word_width(uni_or_gbk, tmp_font) * 3;
     if (ret.width < tmp_font->info.size) {
         ret.width = tmp_font->info.size;
@@ -1635,7 +1635,7 @@ static _gt_draw_font_res_st draw_text_single_line(_gt_draw_ctx_st * draw_ctx, co
     uint16_t bidi_len = 0, bidi_max = 1, bidi_pos = 0;
     gt_bidi_st * bidi = (gt_bidi_st * )gt_mem_malloc(bidi_max * sizeof(gt_bidi_st));
     if (NULL == bidi) {
-        GT_LOGE(GT_LOG_TAG_GUI, "bidi malloc is failed!!! size = %d", bidi_max * sizeof(gt_bidi_st));
+        GT_LOGE(GT_LOG_TAG_GUI, "bidi malloc is failed!!! size = %lu", bidi_max * sizeof(gt_bidi_st));
         goto ret_handler_lb;
     }
     // align vertical
@@ -1689,7 +1689,7 @@ static _gt_draw_font_res_st draw_text_single_line(_gt_draw_ctx_st * draw_ctx, co
                 ++bidi_max;
                 bidi = (gt_bidi_st * )gt_mem_realloc(bidi, bidi_max * sizeof(gt_bidi_st));
                 if (NULL == bidi) {
-                    GT_LOGE(GT_LOG_TAG_GUI, "bidi realloc is failed!!! size = %d", bidi_max * sizeof(gt_bidi_st));
+                    GT_LOGE(GT_LOG_TAG_GUI, "bidi realloc is failed!!! size = %lu", bidi_max * sizeof(gt_bidi_st));
                     goto ret_handler_lb;
                 }
             }
@@ -1839,7 +1839,7 @@ next_word_lb:
     if (dsc->reg.omit_line && idx_len < txt_len) {
         // Display "..." or "。。。"
         tmp_font.utf8 = omit_info.utf8;
-        tmp_font.len = gt_font_one_char_code_len_get(omit_info.utf8, &uni_or_gbk, tmp_font.info.encoding);
+        tmp_font.len = gt_font_one_char_code_len_get((uint8_t * )omit_info.utf8, &uni_or_gbk, tmp_font.info.encoding);
         width = gt_font_get_one_word_width(uni_or_gbk, &tmp_font);
 
         tmp_font.info.size = dsc->font->info.size;
@@ -2058,8 +2058,15 @@ static void get_graph_circle_ring_buff(uint16_t radius,uint16_t border_width,uin
 
 void draw_bg(_gt_draw_ctx_st * draw_ctx, const gt_attr_rect_st * dsc, const gt_area_st * coords)
 {
-    if (dsc->bg_opa <= GT_OPA_MIN) return;
-
+    if (dsc->bg_opa <= GT_OPA_MIN) {
+        return;
+    }
+    if (NULL == draw_ctx->buf) {
+        return;
+    }
+    if (0 == coords->w || 0 == coords->h) {
+        return;
+    }
     if( !gt_area_is_intersect_screen(&draw_ctx->buf_area, coords) ){
         return;
     }
@@ -2550,7 +2557,9 @@ _gt_draw_font_res_st draw_text(_gt_draw_ctx_st * draw_ctx, const gt_attr_font_st
 
 void draw_bg_img(_gt_draw_ctx_st * draw_ctx, const gt_attr_rect_st * dsc, gt_area_st * coords)
 {
-    if( dsc->bg_opa < GT_OPA_MIN ) return;
+    if( dsc->bg_opa < GT_OPA_MIN ) {
+        return;
+    }
 
     _gt_img_dsc_st dsc_img = {0};
     if (NULL == dsc->bg_img_src) {
@@ -2571,6 +2580,10 @@ void draw_bg_img(_gt_draw_ctx_st * draw_ctx, const gt_attr_rect_st * dsc, gt_are
     coords->w = dsc_img.header.w;
     coords->h = dsc_img.header.h;
     _gt_disp_update_max_area(coords, true);
+
+    if (NULL == draw_ctx->buf) {
+        goto close_lb;
+    }
 
     gt_area_st dst_area = *coords, mask_area = *coords;
     gt_draw_blend_dsc_st blend_dsc = {
@@ -2605,9 +2618,8 @@ void draw_bg_img(_gt_draw_ctx_st * draw_ctx, const gt_attr_rect_st * dsc, gt_are
         }
     }
 
-    if (dsc_img.decoder) {
-        gt_img_decoder_close(&dsc_img);
-    }
+close_lb:
+    gt_img_decoder_close(&dsc_img);
 }
 
 
